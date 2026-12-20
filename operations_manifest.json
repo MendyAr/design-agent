@@ -1399,7 +1399,7 @@
     {
       "name": "finish",
       "summary": "Final touch: crop to the design with a 1 px transparent margin (verified) and save as <outdir>/<name>.png under a short simple name. Never overwrites.",
-      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] image",
+      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] [--tags TAGS] [--recipe RECIPE] [--no-library] image",
       "options": [
         {
           "flags": [
@@ -1471,6 +1471,27 @@
           ],
           "help": "With --size: only enlarge to the box, never shrink a bigger design",
           "default": false
+        },
+        {
+          "flags": [
+            "--tags"
+          ],
+          "help": "Library tags for this design (comma-separated, any language)",
+          "default": ""
+        },
+        {
+          "flags": [
+            "--recipe"
+          ],
+          "help": "How it was made (sources, steps), kept in the library",
+          "default": ""
+        },
+        {
+          "flags": [
+            "--no-library"
+          ],
+          "help": "Don't add a copy to the reference library",
+          "default": false
         }
       ]
     },
@@ -1490,6 +1511,70 @@
           "flags": [
             "-o",
             "--output"
+          ],
+          "help": null,
+          "default": null
+        }
+      ]
+    },
+    {
+      "name": "web-search",
+      "summary": "Find pictures on the web (free, no key), download the best N as 01.png ... and a numbered sheet.png to choose from (show it to the user to pick a style).",
+      "usage": "python dtf.py web-search [-h] [-n N] [--transparent] [--min-side MIN_SIDE] [-o OUTDIR] [--engine {ddgs,duckduckgo,bing}] query",
+      "options": [
+        {
+          "flags": [
+            "query"
+          ],
+          "help": "What to look for, in English works best (e.g. 'Simba Lion King cartoon')",
+          "default": null
+        },
+        {
+          "flags": [
+            "-n"
+          ],
+          "help": "How many pictures to download (default 8)",
+          "default": 8
+        },
+        {
+          "flags": [
+            "--transparent"
+          ],
+          "help": "Prefer pictures with a transparent background",
+          "default": false
+        },
+        {
+          "flags": [
+            "--min-side"
+          ],
+          "help": "Skip pictures smaller than this (px)",
+          "default": 400
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "Folder for the pictures (default assets/output/work/web/<query>)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--engine"
+          ],
+          "help": "Use only this search engine (default: the first that works)",
+          "default": null
+        }
+      ]
+    },
+    {
+      "name": "library",
+      "summary": "Reference library on this PC (fabric, logo, character, design, inspiration): add, find by words in any language (with --sheet for a numbered picture), update, use, import.",
+      "usage": "python dtf.py library [-h] {add,find,list,show,update,use,remove,import} ...",
+      "options": [
+        {
+          "flags": [
+            "action"
           ],
           "help": null,
           "default": null

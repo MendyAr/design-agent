@@ -31,7 +31,7 @@ mcp = FastMCP(
     "design-tools",
     instructions=(
         "DTF design tools on this PC. Use `dtf` for every image step (same commands as "
-        "dtf.py: manifest, run, finish, fal, fal-status, pdf2png, underbase). Read the "
+        "dtf.py: manifest, run, finish, fal, fal-status, web-search, library, sheet, ...). Read the "
         "manifest before choosing an operation. Every `dtf fal` call is billed: never "
         "repeat one whose result is unclear. Use view_image to check each result."
     ),
@@ -51,6 +51,7 @@ def _folders() -> dict:
         f["ready"] = Path(s["ready_dir"])
     if s.get("textures_dir"):
         f["textures"] = Path(s["textures_dir"])
+    f["library"] = Path(s["library_dir"]) if s.get("library_dir") else ROOT / "library"
     return f
 
 
@@ -102,7 +103,7 @@ def dtf(args: List[str]) -> str:
 @mcp.tool()
 def list_files(where: str = "downloads", pattern: str = "*", newest_first: bool = True,
                limit: int = 30) -> str:
-    """List image files in a folder: downloads, input, output, ready, textures or project.
+    """List image files in a folder: downloads, input, output, ready, textures, library or project.
 
     Also accepts a sub-folder path inside one of those. Shows size and modified time.
     """

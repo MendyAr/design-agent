@@ -206,7 +206,8 @@ def test_every_operation_is_discoverable():
 def test_manifest_lists_workflows():
     from dtf_designer.manifest import build_manifest
 
-    assert {w["name"] for w in build_manifest()["workflows"]} == {"pdf2png", "underbase", "finish", "upscale"}
+    assert {w["name"] for w in build_manifest()["workflows"]} == {"pdf2png", "underbase", "finish", "upscale",
+                                                                  "web-search", "library"}
 
 
 def test_manifest_file_is_up_to_date():

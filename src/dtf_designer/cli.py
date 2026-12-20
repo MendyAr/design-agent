@@ -13,6 +13,14 @@ Subcommands:
                            Final touch: crop to the design with a 1 px margin
                            and save as DIR/NAME.png (DIR defaults to ready_dir
                            in settings.json). Never overwrites.
+  web-search "QUERY" [-n 8] [--transparent] [-o DIR]
+                           Find pictures on the web, download them as 01.png ...
+                           and write a numbered sheet.png + candidates.json.
+  web-get URL -o OUT       Download one picture (image link or page) as PNG.
+  sheet IMG [IMG ...] -o OUT  Numbered contact sheet of several pictures.
+  library add|find|list|show|update|use|remove|import ...
+                           Reference library (fabrics, logos, characters,
+                           finished designs). `library -h` for details.
   fal-status               Check the fal.ai setup (local only, nothing billed).
   fal <endpoint> [options] Call a fal.ai model: --file NAME=PATH uploads a local
                            image into input NAME, other --key value pairs are
@@ -33,6 +41,7 @@ from .registry import all_operations, get
 from .runner import coerce_params, run_operation
 from .workflows import ai_upscale, clean_work, finish, pdf_to_png, underbase_set
 from . import fal_api
+from .refs_cli import REFS_COMMANDS, library_parser, refs_main, web_search_parser
 
 
 def _pdf2png_parser() -> argparse.ArgumentParser:
@@ -78,6 +87,9 @@ def _finish_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpi", type=int, default=300, help="Print DPI (default 300)")
     p.add_argument("--grow-only", action="store_true",
                    help="With --size: only enlarge to the box, never shrink a bigger design")
+    p.add_argument("--tags", default="", help="Library tags for this design (comma-separated, any language)")
+    p.add_argument("--recipe", default="", help="How it was made (sources, steps), kept in the library")
+    p.add_argument("--no-library", action="store_true", help="Don't add a copy to the reference library")
     return p
 
 
@@ -92,6 +104,12 @@ WORKFLOWS = {
     "upscale": ("AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: "
                 "edge colours are spread under transparent pixels first, the alpha is resized back.",
                 lambda: _upscale_parser()),
+    "web-search": ("Find pictures on the web (free, no key), download the best N as 01.png ... and a "
+                   "numbered sheet.png to choose from (show it to the user to pick a style).",
+                   web_search_parser),
+    "library": ("Reference library on this PC (fabric, logo, character, design, inspiration): add, "
+                "find by words in any language (with --sheet for a numbered picture), update, use, import.",
+                library_parser),
 }
 
 
@@ -239,7 +257,18 @@ def _main(argv: List[str] | None = None) -> int:
         with _Im.open(out) as im:
             w, h = im.size
         print(f"OK  finish  ->  {out}  ({w}x{h} px = {w/a.dpi*2.54:.1f} x {h/a.dpi*2.54:.1f} cm at {a.dpi} DPI)")
+        if not a.no_library:
+            from . import library as lib
+            try:
+                e = lib.add(out, "design", out.stem, tags=a.tags, recipe=a.recipe,
+                            source=f"made from {a.image}", liked=True)
+                print(f"OK  library  ->  design #{e['id']} kept in {lib.library_dir()}")
+            except Exception as exc:  # the design itself is saved; the library copy is a bonus
+                print(f"WARNING  library copy failed: {exc}")
         return 0
+
+    if command in REFS_COMMANDS:
+        return refs_main(command, argv[1:])
 
     if command == "clean-work":
         days = float(argv[1]) if len(argv) > 1 else 7
@@ -271,7 +300,7 @@ def _main(argv: List[str] | None = None) -> int:
         return 0
 
     print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | clean-work | "
-          "fal-status | fal | help")
+          "web-search | web-get | sheet | library | fal-status | fal | help")
     return 2
 
 
