@@ -9,10 +9,11 @@ Subcommands:
   underbase PNG [options]  RGBA PNG -> five white-underbase variants.
   upscale PNG -o OUT      AI upscale (fal, billed) keeping transparency.
   clean-work [DAYS]        Delete intermediates older than DAYS (default 7) in assets/output/work.
+  clean-work --job NAME    Delete one request's folder assets/output/work/NAME.
   finish PNG --name NAME [-o DIR] [--size W_CM H_CM] [--pad 1] [--preview PATH]
                            Final touch: crop to the design with a 1 px margin
                            and save as DIR/NAME.png (DIR defaults to ready_dir
-                           in settings.json). Never overwrites.
+                           in settings.json, else the project's ready folder). Never overwrites.
   web-search "QUERY" [-n 8] [--transparent] [-o DIR]
                            Find pictures on the web, download them as 01.png ...
                            and write a numbered sheet.png + candidates.json.
@@ -271,7 +272,14 @@ def _main(argv: List[str] | None = None) -> int:
         return refs_main(command, argv[1:])
 
     if command == "clean-work":
-        days = float(argv[1]) if len(argv) > 1 else 7
+        rest = argv[1:]
+        if rest[:1] == ["--job"]:
+            if len(rest) < 2:
+                raise ValueError("clean-work --job needs a job folder name")
+            removed = clean_work(job=rest[1])
+            print(f"OK  clean-work  ->  removed assets/output/work/{rest[1]} ({len(removed)} file(s))")
+            return 0
+        days = float(rest[0]) if rest else 7
         removed = clean_work(days)
         print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from assets/output/work")
         return 0

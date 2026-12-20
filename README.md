@@ -2,7 +2,7 @@
 
 A phone-first design agent for DTF printing, for people who are not technical:
 they describe what they want (in their own language, from the Claude app) and
-the agent makes a print-ready transparent PNG in their Downloads folder.
+the agent makes a print-ready transparent PNG in the folder chosen at setup (e.g. Downloads, or `ready/` inside this folder).
 The agent's playbook is `AGENT.md`, setup steps are `agent/SETUP.md`, what it
 learns about its user is in `learning/` (kept on their PC only).
 The toolkit below does the image work.
@@ -13,7 +13,7 @@ The toolkit below does the image work.
    (e.g. `C:\Users\<name>\Design Agent`), or `git clone` it there.
 2. Double-click **`install.bat`**. It installs Python if missing, the packages,
    asks for the fal key (saved only in `.env`, never uploaded), writes
-   `settings.json` (finished designs go to this PC's Downloads), and opens the
+   `settings.json` (asks where finished designs go: Downloads, the project's `ready` folder, or any path), and opens the
    extension folder with the folder path on the clipboard.
 3. Finish the Claude parts in `agent/SETUP.md` (extension, project instructions,
    setup interview that writes `learning/profile.md`).

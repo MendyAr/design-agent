@@ -47,8 +47,8 @@ def _folders() -> dict:
         "output": ROOT / "assets" / "output",
         "project": ROOT,
     }
-    if s.get("ready_dir"):
-        f["ready"] = Path(s["ready_dir"])
+    # Finished designs: chosen at setup, else the project's own ready folder.
+    f["ready"] = Path(s["ready_dir"]) if s.get("ready_dir") else ROOT / "ready"
     if s.get("textures_dir"):
         f["textures"] = Path(s["textures_dir"])
     f["library"] = Path(s["library_dir"]) if s.get("library_dir") else ROOT / "library"
@@ -87,7 +87,7 @@ def dtf(args: List[str]) -> str:
     Examples: ["manifest"], ["fal-status"],
     ["run", "outline", "-i", "assets/input/a.png", "-o", "assets/output/a_outline.png", "--width", "20"],
     ["fal", "fal-ai/flux/schnell", "--prompt", "...", "-o", "assets/output/x", "--name", "x"],
-    ["finish", "assets/output/a.png", "--name", "<Hebrew name>", "-o", "<downloads folder>"].
+    ["finish", "assets/output/a.png", "--name", "<simple name>", "-o", "<ready folder>"].
     Success lines start with OK; failures with ERROR.
     """
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
