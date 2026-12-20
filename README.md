@@ -240,7 +240,7 @@ DTF Designer/
 │   ├── manifest.py              # JSON manifest from registry + workflows
 │   ├── cli.py                   # list / manifest / run / pdf2png / underbase / finish ...
 │   ├── refs_cli.py              # web-search / web-get / sheet / library commands
-│   ├── web.py                   # picture search + download (ddgs, or built-in DuckDuckGo/Bing)
+│   ├── web.py                   # picture search + download (ddgs, or Bing read directly)
 │   ├── library.py               # reference library (library/index.json + kind folders)
 │   ├── sheet.py                 # numbered contact sheets
 │   └── operations/              # one module per operation (+ _template.py)

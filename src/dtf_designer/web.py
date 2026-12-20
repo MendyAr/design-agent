@@ -1,8 +1,8 @@
 """Find and download pictures from the web (no account or key needed).
 
 search_images() asks an image search engine for pictures that match a query:
-the `ddgs` package when it is installed (DuckDuckGo/Bing, maintained), else a
-small built-in DuckDuckGo client, else Bing's public image page.
+the `ddgs` package (DuckDuckGo, maintained; in requirements.txt), else Bing's
+public image page read directly.
 download_image() fetches one picture (a direct image link, or a web page whose
 main picture is taken from its og:image tag) and saves it as PNG.
 web_search() does both and writes a numbered contact sheet to choose from.
@@ -67,20 +67,6 @@ def _search_ddgs(query: str, n: int, transparent: bool) -> List[Dict]:
     return [_norm(r) for r in DDGS().images(query, **kw)]
 
 
-def _search_ddg_builtin(query: str, n: int, transparent: bool) -> List[Dict]:
-    page, _, _ = _get("https://duckduckgo.com/?" + urllib.parse.urlencode({"q": query, "iax": "images", "ia": "images"}),
-                      accept="text/html")
-    m = re.search(rb'vqd=["\']?([\d-]+)', page)
-    if not m:
-        raise RuntimeError("duckduckgo: no search token")
-    params = {"o": "json", "q": query, "l": "us-en", "vqd": m.group(1).decode(), "p": "1", "ct": "AT"}
-    if transparent:
-        params["f"] = ",,,type:transparent,,"
-    data, _, _ = _get("https://duckduckgo.com/i.js?" + urllib.parse.urlencode(params),
-                      referer="https://duckduckgo.com/", accept="application/json")
-    return [_norm(r) for r in json.loads(data).get("results", [])[:n]]
-
-
 def _search_bing_builtin(query: str, n: int, transparent: bool) -> List[Dict]:
     q = {"q": query, "form": "HDRSC2", "first": "1"}
     if transparent:
@@ -99,7 +85,7 @@ def _search_bing_builtin(query: str, n: int, transparent: bool) -> List[Dict]:
     return out
 
 
-ENGINES = {"ddgs": _search_ddgs, "duckduckgo": _search_ddg_builtin, "bing": _search_bing_builtin}
+ENGINES = {"ddgs": _search_ddgs, "bing": _search_bing_builtin}
 last_engine = ""
 last_errors: List[str] = []
 
@@ -107,7 +93,7 @@ last_errors: List[str] = []
 def search_images(query: str, n: int = 20, transparent: bool = False,
                   engine: Optional[str] = None) -> List[Dict]:
     """Up to `n` results: dicts with image, thumbnail, title, page, width, height.
-    `engine` = ddgs | duckduckgo | bing to use only that one (default: first that works)."""
+    `engine` = ddgs | bing to use only that one (default: first that works)."""
     global last_engine, last_errors
     errors = []
     names = [engine] if engine else list(ENGINES)

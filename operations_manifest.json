@@ -1520,7 +1520,7 @@
     {
       "name": "web-search",
       "summary": "Find pictures on the web (free, no key), download the best N as 01.png ... and a numbered sheet.png to choose from (show it to the user to pick a style).",
-      "usage": "python dtf.py web-search [-h] [-n N] [--transparent] [--min-side MIN_SIDE] [-o OUTDIR] [--engine {ddgs,duckduckgo,bing}] query",
+      "usage": "python dtf.py web-search [-h] [-n N] [--transparent] [--min-side MIN_SIDE] [-o OUTDIR] [--engine {ddgs,bing}] query",
       "options": [
         {
           "flags": [

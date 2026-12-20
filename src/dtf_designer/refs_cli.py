@@ -18,7 +18,7 @@ def web_search_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-side", type=int, default=400, help="Skip pictures smaller than this (px)")
     p.add_argument("-o", "--outdir", default=None,
                    help="Folder for the pictures (default assets/output/work/web/<query>)")
-    p.add_argument("--engine", choices=["ddgs", "duckduckgo", "bing"], default=None,
+    p.add_argument("--engine", choices=["ddgs", "bing"], default=None,
                    help="Use only this search engine (default: the first that works)")
     return p
 
