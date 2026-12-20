@@ -1,0 +1,27 @@
+# Profile: who this agent works for (stays on this PC, never on GitHub)
+
+Filled in at setup by the agent's interview with the helper (AGENT.md section 0).
+Replace every TODO. Ask the helper one question at a time.
+
+## The user
+- Name / how to address them: TODO
+- Language for every chat and for file names: TODO
+- Phone and computer (e.g. Android + Windows PC): TODO
+- Anything that helps talking with them (age, how technical, what to avoid): TODO
+- Plain design words they know (in their language): TODO (e.g. design, print, colour, outline/contour, halftone, black and white, background, transparent, size, Downloads)
+
+## The helper (last resort only, AGENT.md section 1)
+- Who set this up and how the user reaches them: TODO
+- Exact sentence to suggest contacting them, in the user's language: TODO
+- Other people the user may be pointed to, if any: TODO
+
+## Their printing
+- Printer / film width (one side of a design must fit): TODO (default 80 cm)
+- Usual sizes and what their words for sizes mean: TODO
+- Default size when none given: TODO (default 20 x 20 cm)
+
+## Settings chosen for them
+- Outline default (outer only / also inner), thickness on the print: TODO (default outer only, 2-3 mm)
+- Number of options when asked for styles: TODO (default at least 3)
+- Max paid AI calls per request before stopping to show: TODO (default 6)
+- Anything else decided at setup: TODO

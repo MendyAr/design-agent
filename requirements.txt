@@ -1,0 +1,7 @@
+numpy>=1.24
+Pillow>=10.0
+opencv-python-headless>=4.8  # halftone: letter detection + distance
+fal-client>=1.1  # fal.ai models: image generation/editing, bg removal, upscale
+mcp>=1.20,<2  # mcp_server.py: design tools for Claude Desktop
+# dev
+pytest>=7.0

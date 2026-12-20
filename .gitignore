@@ -1,0 +1,19 @@
+# Secrets and machine-only files: never share or commit.
+.env
+settings.json
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Images and work files stay on each computer (designs, tests, previews).
+assets/
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# What the agent learns on each PC (starts from learning/*.start.md).
+learning/lessons.md
+learning/history.md
+learning/profile.md

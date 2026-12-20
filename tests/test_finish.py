@@ -1,0 +1,85 @@
+"""Tests for the final-touch workflow (dtf.py finish). Run: python -m pytest -q"""
+import os
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+from dtf_designer import operations  # noqa: F401,E402
+from dtf_designer.core import load_rgba, save_rgba  # noqa: E402
+from dtf_designer.workflows import clean_name, finish, measure_margins  # noqa: E402
+
+
+def _art(tmp_path):
+    arr = np.zeros((60, 80, 4), dtype=np.uint8)
+    arr[10:30, 20:50] = (200, 50, 50, 255)
+    arr[5, 5, 3] = 8          # faint speck: below the threshold, must be cropped away
+    p = tmp_path / "in.png"
+    save_rgba(arr, p)
+    return p
+
+
+def test_finish_crops_to_one_pixel_and_uses_hebrew_name(tmp_path):
+    out = finish(_art(tmp_path), "לב אדום", tmp_path)
+    assert out.name == "לב אדום.png"
+    res = load_rgba(out)
+    assert res.shape[:2] == (22, 32)
+    assert measure_margins(res) == (1, 1, 1, 1)
+
+
+def test_finish_never_overwrites(tmp_path):
+    src = _art(tmp_path)
+    finish(src, "לב", tmp_path)
+    with pytest.raises(ValueError):
+        finish(src, "לב", tmp_path)
+
+
+def test_finish_writes_preview(tmp_path):
+    prev = tmp_path / "prev.png"
+    finish(_art(tmp_path), "כוכב", tmp_path, preview=prev)
+    assert load_rgba(prev)[..., 3].min() == 255
+
+
+def test_clean_name_strips_windows_bad_chars():
+    assert clean_name('  מיקי: יושב?.png ') == "מיקי יושב"
+    with pytest.raises(ValueError):
+        clean_name(" ?? ")
+
+
+def test_finish_scales_to_size_in_cm_at_300_dpi(tmp_path):
+    out = finish(_art(tmp_path), "לב גדול", tmp_path, size_cm=(10, 0))
+    res = load_rgba(out)
+    assert measure_margins(res) == (1, 1, 1, 1)
+    # design 30x20 px -> 10 cm wide at 300 DPI = 1181 px (+2 margin)
+    assert abs(res.shape[1] - 2 - 1181) <= 2
+    assert abs(res.shape[0] - 2 - 787) <= 2
+
+
+def test_finish_grow_only_never_shrinks(tmp_path):
+    out = finish(_art(tmp_path), "קטן", tmp_path, size_cm=(0.1, 0.1), grow_only=True)
+    assert load_rgba(out).shape[:2] == (22, 32)
+    out = finish(_art(tmp_path), "גדל", tmp_path, size_cm=(20, 20), grow_only=True)
+    res = load_rgba(out)
+    assert abs(max(res.shape[:2]) - 2 - 2362) <= 2
+
+
+def test_bleed_colors_keeps_alpha_and_fills_transparent_rgb():
+    from dtf_designer.workflows import bleed_colors
+    arr = np.zeros((20, 20, 4), dtype=np.uint8)
+    arr[5:15, 5:15] = (200, 10, 10, 255)
+    out = bleed_colors(arr)
+    assert np.array_equal(out[..., 3], arr[..., 3])
+    assert np.abs(out[0, 0, :3].astype(int) - (200, 10, 10)).max() <= 2
+
+
+def test_clean_work_removes_only_old_files(tmp_path):
+    import time
+    from dtf_designer.workflows import clean_work
+    old = tmp_path / "old.png"; new = tmp_path / "new.png"
+    old.write_bytes(b"x"); new.write_bytes(b"x")
+    t = time.time() - 10 * 86400
+    os.utime(old, (t, t))
+    removed = clean_work(7, tmp_path)
+    assert removed == [old] and new.exists() and not old.exists()

@@ -1,0 +1,1500 @@
+{
+  "project": "DTF Designer",
+  "description": "Alpha-channel-preserving image operations for DTF (direct-to-film) printing. Invoke via `python dtf.py run <operation> -i IN -o OUT [--param value]`.",
+  "invocation": {
+    "list": "python dtf.py list",
+    "manifest": "python dtf.py manifest",
+    "run": "python dtf.py run <operation> --input IN.png --output OUT.png [--param value ...]",
+    "workflow": "python dtf.py <workflow> ... (see workflows[].usage)"
+  },
+  "operations": [
+    {
+      "name": "alpha_harden",
+      "summary": "Snap partial alpha to 0 or 255 at a cutoff for clean printable edges.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "cutoff",
+          "type": "int",
+          "help": "Alpha >= cutoff becomes 255, else 0 (0-255).",
+          "default": 128,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "alpha_mask",
+      "summary": "Paint pixels selected by opacity (opaque | any | partial) one solid colour; rest transparent.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "mode",
+          "type": "str",
+          "help": "opaque (a==255) | any (a>0) | partial (a>=cutoff).",
+          "default": "partial",
+          "required": false
+        },
+        {
+          "name": "cutoff",
+          "type": "int",
+          "help": "Alpha threshold for mode=partial (1-254).",
+          "default": 128,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Paint colour for selected pixels, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "autocrop",
+      "summary": "Crop away transparent margins to the artwork's alpha bounding box.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "alpha_threshold",
+          "type": "int",
+          "help": "Alpha at/below this counts as empty (0-255).",
+          "default": 0,
+          "required": false
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "help": "Transparent border to re-add on every side, in px.",
+          "default": 15,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "background_to_alpha",
+      "summary": "Remove a solid background colour only where it connects to the image border; same-coloured details inside the artwork are kept.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Background colour to remove, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        },
+        {
+          "name": "tolerance",
+          "type": "int",
+          "help": "Max per-channel distance to count as background (0-255).",
+          "default": 12,
+          "required": false
+        },
+        {
+          "name": "feather",
+          "type": "int",
+          "help": "Extra distance beyond tolerance over which alpha ramps 0->255 along the artwork's edge, with background-colour decontamination. 0 = hard edge.",
+          "default": 20,
+          "required": false
+        },
+        {
+          "name": "edge_reach",
+          "type": "int",
+          "help": "How many px from the removed background the soft ramp may reach into the artwork.",
+          "default": 3,
+          "required": false
+        },
+        {
+          "name": "seed_edges",
+          "type": "str",
+          "help": "Which image edges the background removal may start from, as letters t(op) b(ottom) l(eft) r(ight). Use e.g. 't' when the artwork is cropped by the other edges and has background-coloured pixels touching them.",
+          "default": "tblr",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "border_hue_swap",
+      "summary": "Recolour only the outer edge band (e.g. stitched patch frame) to a target colour, keeping its texture; inside and alpha untouched.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Target colour for the edge band.",
+          "default": "#212A38",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "help": "Edge band width in px, measured in from the design's outside edge.",
+          "default": 13,
+          "required": false
+        },
+        {
+          "name": "feather",
+          "type": "int",
+          "help": "Soft blend width (px) at the band's inner side.",
+          "default": 2,
+          "required": false
+        },
+        {
+          "name": "hue_low",
+          "type": "float",
+          "help": "Lower hue (deg) of the edge colour family.",
+          "default": 185.0,
+          "required": false
+        },
+        {
+          "name": "hue_high",
+          "type": "float",
+          "help": "Upper hue (deg) of the edge colour family.",
+          "default": 275.0,
+          "required": false
+        },
+        {
+          "name": "anchor",
+          "type": "float",
+          "help": "Brightness percentile that lands on the target (see hue_swap).",
+          "default": 50.0,
+          "required": false
+        },
+        {
+          "name": "solid",
+          "type": "bool",
+          "help": "true = paint the whole edge band in the colour whatever its hue (no light stitches/highlights).",
+          "default": false,
+          "required": false
+        },
+        {
+          "name": "texture",
+          "type": "int",
+          "help": "With solid: keep the stitch/texture pattern as a dark variation up to this many levels above the colour (0 = flat). Highlights are clipped, so nothing turns light.",
+          "default": 0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "color_to_alpha",
+      "summary": "Make pixels within tolerance of a target colour fully transparent.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Colour to knock out, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        },
+        {
+          "name": "tolerance",
+          "type": "int",
+          "help": "Max per-channel distance to still match (0-255).",
+          "default": 10,
+          "required": false
+        },
+        {
+          "name": "feather",
+          "type": "int",
+          "help": "Extra distance beyond tolerance over which alpha ramps 0->255 and edge pixels are decontaminated of the knocked-out colour, so anti-aliased / JPEG-blurred edges don't leave a thin outline in the target colour. 0 restores the old hard-edge cutoff.",
+          "default": 24,
+          "required": false
+        },
+        {
+          "name": "defringe",
+          "type": "bool",
+          "help": "Also sweep up leftover halo pixels (JPEG ringing) that sit right against the knocked-out area but fall outside tolerance+feather, so a thin dark outline doesn't survive around the artwork. Only pixels touching the removed region are eligible, so real dark artwork elsewhere is left alone.",
+          "default": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "defog",
+      "summary": "Remove a baked-in white fog/vignette fade at the bottom of a cut-out subject; fur fades to transparent instead of white.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "from_y",
+          "type": "int",
+          "help": "Only treat fog below this row (px); ramps in over 80px. Use ~just below the face.",
+          "default": 0,
+          "required": false
+        },
+        {
+          "name": "reach",
+          "type": "int",
+          "help": "How far inside the subject's outer edge the fog may be removed (px).",
+          "default": 200,
+          "required": false
+        },
+        {
+          "name": "white",
+          "type": "int",
+          "help": "Lightness counted as pure fog (0-255); lighter is removed fully.",
+          "default": 225,
+          "required": false
+        },
+        {
+          "name": "dark",
+          "type": "int",
+          "help": "Lightness counted as solid fur (0-255); darker is kept fully.",
+          "default": 60,
+          "required": false
+        },
+        {
+          "name": "edge_fade",
+          "type": "int",
+          "help": "Inside the fog area, fade the outer edge to transparent over this many px (removes a leftover grey band).",
+          "default": 10,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "erase_shape",
+      "summary": "Erase the single separate shape that contains pixel (x, y), e.g. a divider line; everything else untouched.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "x",
+          "type": "int",
+          "help": "Column of a pixel inside the shape.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "help": "Row of a pixel inside the shape.",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "fill_enclosed",
+      "summary": "Fill background pockets closed in by solid artwork (not connected to the image border) with white; the outside background stays transparent and artwork edges are never whitened.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Fill colour for enclosed areas, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        },
+        {
+          "name": "alpha_threshold",
+          "type": "int",
+          "help": "Alpha at/below this is passable background; only pixels above it can enclose an area. Higher = only solid artwork walls (0-254).",
+          "default": 160,
+          "required": false
+        },
+        {
+          "name": "edge_reach",
+          "type": "int",
+          "help": "Px of wall next to a filled area that are made fully opaque (colour kept) so no see-through seam is left.",
+          "default": 1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "fit_aspect",
+      "summary": "Crop to the artwork, then centre it on a transparent canvas of an exact W:H aspect ratio (smallest canvas that fits).",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "ratio_w",
+          "type": "int",
+          "help": "Aspect ratio width part (e.g. 55).",
+          "default": 55,
+          "required": false
+        },
+        {
+          "name": "ratio_h",
+          "type": "int",
+          "help": "Aspect ratio height part (e.g. 4).",
+          "default": 4,
+          "required": false
+        },
+        {
+          "name": "padding",
+          "type": "int",
+          "help": "Minimum transparent margin on every side, px.",
+          "default": 0,
+          "required": false
+        },
+        {
+          "name": "alpha_threshold",
+          "type": "int",
+          "help": "Alpha at/below this counts as empty when cropping.",
+          "default": 0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "flatten_bg",
+      "summary": "Composite onto a solid background colour (default white); output is fully opaque.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Background colour, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "grayscale",
+      "summary": "Convert to perceptual (Rec.601) grayscale while preserving alpha.",
+      "preserves_alpha": true,
+      "params": []
+    },
+    {
+      "name": "green_to_alpha",
+      "summary": "Make every green pixel (any shade) transparent by hue; other colours stay opaque, edge green tint is despilled.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "threshold",
+          "type": "int",
+          "help": "Greenness (G - max(R,B)) at/above which a pixel is removed (1-255). Lower = removes paler greens.",
+          "default": 30,
+          "required": false
+        },
+        {
+          "name": "despill_reach",
+          "type": "int",
+          "help": "Px next to removed green where leftover green tint is neutralised (0 = off).",
+          "default": 6,
+          "required": false
+        },
+        {
+          "name": "despill_threshold",
+          "type": "int",
+          "help": "Greenness above which a despill-zone pixel is tint-corrected (0-255).",
+          "default": 4,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "halftone",
+      "summary": "Turn soft/semi-transparent areas (fog, glow) into solid printable dots; cut-out lettering stays crisp; alpha becomes 0/255.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "cell",
+          "type": "float",
+          "help": "Dot spacing in pixels (bigger = bigger dots). At 300 PPI, 15 px ~ 20 LPI.",
+          "default": 12.0,
+          "required": false
+        },
+        {
+          "name": "angle",
+          "type": "float",
+          "help": "Screen angle in degrees (45 is the safe default).",
+          "default": 45.0,
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "str",
+          "help": "Dot shape: round | square | line | stipple (random spray grains).",
+          "default": "round",
+          "required": false
+        },
+        {
+          "name": "fade",
+          "type": "float",
+          "help": "Width in px of the dotted band along the outer edge; inside it is solid. 0 = dot size follows the fog's alpha.",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "fade_pct",
+          "type": "float",
+          "help": "Fade band as % of the distance from the outer edge to the art's centre (100 = fade starts at the centre). Overrides fade when > 0.",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "hold",
+          "type": "float",
+          "help": "Keep this many px of solid ink around the cut-out art, then fade from there to the outer edge. -1 = off. Overrides fade/fade_pct.",
+          "default": -1.0,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "str",
+          "help": "Paint all ink this colour (#RRGGBB, e.g. #FFFFFF for uniform white). Empty = keep source colours.",
+          "default": "",
+          "required": false
+        },
+        {
+          "name": "low",
+          "type": "int",
+          "help": "Alpha at or below this counts as empty (outer edge of the art), 0-255.",
+          "default": 20,
+          "required": false
+        },
+        {
+          "name": "high",
+          "type": "int",
+          "help": "fade=0 only: alpha at or above this prints solid, 0-255.",
+          "default": 230,
+          "required": false
+        },
+        {
+          "name": "min_hole",
+          "type": "int",
+          "help": "Enclosed clear areas smaller than this (px) are fog noise and get filled; bigger ones are knocked-out art and stay clear.",
+          "default": 30,
+          "required": false
+        },
+        {
+          "name": "smooth",
+          "type": "float",
+          "help": "fade=0 only: blur radius (px) on the density before screening. 0 = off.",
+          "default": 1.5,
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "help": "Random seed for stipple.",
+          "default": 1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "hue_swap",
+      "summary": "Change one colour family (default olive/green) to a target colour, keeping its light/dark ratios; other colours and alpha untouched.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Target colour (the median of the selected pixels lands on it).",
+          "default": "#7B1E2E",
+          "required": false
+        },
+        {
+          "name": "hue_low",
+          "type": "float",
+          "help": "Lower hue (deg) of the family to replace. Olive/green ~ 48.",
+          "default": 48.0,
+          "required": false
+        },
+        {
+          "name": "hue_high",
+          "type": "float",
+          "help": "Upper hue (deg) of the family to replace. Green/teal ~ 175.",
+          "default": 175.0,
+          "required": false
+        },
+        {
+          "name": "soft",
+          "type": "float",
+          "help": "Soft ramp width in degrees at each hue edge.",
+          "default": 8.0,
+          "required": false
+        },
+        {
+          "name": "sat_min",
+          "type": "float",
+          "help": "Minimum saturation (0-1) for a pixel to count as coloured (greys stay).",
+          "default": 0.12,
+          "required": false
+        },
+        {
+          "name": "anchor",
+          "type": "float",
+          "help": "Which shade of the old colour lands exactly on the target, as a brightness percentile (50 = middle shade; 80-90 = the light shades become the target and everything else goes deeper - use when the result looks too bright/pink).",
+          "default": 50.0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ink_to_alpha",
+      "summary": "Dark art on light paper (scan / low-res JPG) -> clean flat single-colour shape on transparency, upscaled with crisp edges.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "scale",
+          "type": "float",
+          "help": "Output size multiplier.",
+          "default": 3.0,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Fill colour of the result, #RRGGBB.",
+          "default": "#000000",
+          "required": false
+        },
+        {
+          "name": "level",
+          "type": "float",
+          "help": "Ink coverage (0-1) where the edge is cut; 0.5 = midway.",
+          "default": 0.5,
+          "required": false
+        },
+        {
+          "name": "denoise",
+          "type": "float",
+          "help": "Blur (in source px) applied before cutting, to remove JPEG noise.",
+          "default": 0.8,
+          "required": false
+        },
+        {
+          "name": "speck",
+          "type": "float",
+          "help": "Drop blobs smaller than this fraction of the largest one (0 = keep all).",
+          "default": 0.005,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "invert_rgb",
+      "summary": "Invert RGB channels (255 - value) while preserving alpha; white<->black.",
+      "preserves_alpha": true,
+      "params": []
+    },
+    {
+      "name": "make_fog",
+      "summary": "Add a soft white fog/glow cloud around a logo (logo cut out); canvas grows by margin. Follow with halftone.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "spread",
+          "type": "int",
+          "help": "Solid fog in px around the logo before it starts to fade.",
+          "default": 60,
+          "required": false
+        },
+        {
+          "name": "fade",
+          "type": "int",
+          "help": "Width in px of the soft fade to nothing.",
+          "default": 250,
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "str",
+          "help": "follow (cloud hugs the logo's outer outline) | oval (round cloud around it).",
+          "default": "follow",
+          "required": false
+        },
+        {
+          "name": "rough",
+          "type": "float",
+          "help": "Cloudiness of the outer edge, 0 = smooth, 1 = very ragged.",
+          "default": 0.35,
+          "required": false
+        },
+        {
+          "name": "margin",
+          "type": "int",
+          "help": "Transparent px added on every side (default spread+fade+20).",
+          "default": -1,
+          "required": false
+        },
+        {
+          "name": "knockout",
+          "type": "bool",
+          "help": "Cut the logo out of the fog (true) or keep it in its own colour on top (false).",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Fog colour.",
+          "default": "#FFFFFF",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "help": "Random seed for the cloudy edge.",
+          "default": 1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "mirror_dashed_bars",
+      "summary": "Redraw the dashed lines beside a centre logo perfectly straight and make the left side an exact mirror of the right (or vice versa).",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "side",
+          "type": "str",
+          "help": "Which dashed block is the master: right | left.",
+          "default": "right",
+          "required": false
+        },
+        {
+          "name": "min_gap",
+          "type": "int",
+          "help": "Min clear gap (px) that separates the blocks from the centre art.",
+          "default": 40,
+          "required": false
+        },
+        {
+          "name": "weight",
+          "type": "float",
+          "help": "Dash stroke thickness in px; 0 = measure from the source.",
+          "default": 0.0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "outline",
+      "summary": "Add a solid contour/border of a chosen colour and width around the design, behind the art; canvas grows so nothing is cut off.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "width",
+          "type": "int",
+          "help": "Border thickness in pixels.",
+          "default": 20,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Border colour.",
+          "default": "#FFFFFF",
+          "required": false
+        },
+        {
+          "name": "inside",
+          "type": "str",
+          "help": "What happens inside holes of the design (inside a hollow heart, inside letters): none = border only around the outside, holes stay transparent; fill = holes filled with the border colour; outline = inner edges get a border too.",
+          "default": "none",
+          "required": false
+        },
+        {
+          "name": "round",
+          "type": "bool",
+          "help": "Round corners (true) or keep them sharp (false).",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "smooth",
+          "type": "int",
+          "help": "Blur radius after growing, to round off bumps in the border (0 = off).",
+          "default": 8,
+          "required": false
+        },
+        {
+          "name": "ignore_wisps",
+          "type": "int",
+          "help": "Ignore hairs/threads/specks thinner than this many px when tracing, so fringe doesn't make the border bumpy (0 = trace everything).",
+          "default": 6,
+          "required": false
+        },
+        {
+          "name": "alpha_threshold",
+          "type": "int",
+          "help": "Alpha at or below this counts as empty.",
+          "default": 10,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "overlay_art",
+      "summary": "Place another PNG on top (alpha over), centred or at x,y - e.g. put a colour logo back into a halftoned fog's knock-out.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "art",
+          "type": "str",
+          "help": "Path to the RGBA image to place on top.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "int",
+          "help": "Left position in px; -1 = centre horizontally.",
+          "default": -1,
+          "required": false
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "help": "Top position in px; -1 = centre vertically.",
+          "default": -1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "pattern_color",
+      "summary": "Colour the artwork with a pattern (winter blend/outward gradient, stripes, swirl, marble, patches, rings, leopard, a texture image) or a solid shade; alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "style",
+          "type": "str",
+          "help": "winter | winter_dots | stripes | swirl | marble | patches | rings | leopard | leopard_real | image | solid",
+          "default": "winter",
+          "required": false
+        },
+        {
+          "name": "size",
+          "type": "float",
+          "help": "Pattern scale in px: blend patch size (winter), edge softness (winter_dots), rosette size (leopard).",
+          "default": 60.0,
+          "required": false
+        },
+        {
+          "name": "palette",
+          "type": "str",
+          "help": "Colours '#hex,#hex,...' or a preset: winter, winter_out, aurora, icy_pastel, frost, nordic, berry_frost, pine, leopard, snow_leopard, leopard_real, snow_leopard_real.",
+          "default": "",
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Colour for style=solid (e.g. off-white #F3EBDC).",
+          "default": "#F3EBDC",
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "help": "Random seed - change for a different layout.",
+          "default": 1,
+          "required": false
+        },
+        {
+          "name": "angle",
+          "type": "float",
+          "help": "Direction in degrees for stripes/marble, rotation for swirl.",
+          "default": 35.0,
+          "required": false
+        },
+        {
+          "name": "protect",
+          "type": "int",
+          "help": "Clear zone in px around cut-out lettering where dark pattern is not allowed (0 = off; ~5 for leopard, up to 12 for max readability).",
+          "default": 0,
+          "required": false
+        },
+        {
+          "name": "texture",
+          "type": "str",
+          "help": "Pattern image for style=image (e.g. a real leopard swatch); --size = scale in %.",
+          "default": "",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "print_resize",
+      "summary": "Scale to a physical print size at a given DPI (Lanczos), writing DPI metadata.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "width_cm",
+          "type": "float",
+          "help": "Print width in cm.",
+          "default": 35.0,
+          "required": false
+        },
+        {
+          "name": "height_cm",
+          "type": "float",
+          "help": "Print height in cm.",
+          "default": 35.0,
+          "required": false
+        },
+        {
+          "name": "dpi",
+          "type": "int",
+          "help": "Output DPI.",
+          "default": 300,
+          "required": false
+        },
+        {
+          "name": "pad",
+          "type": "bool",
+          "help": "Pad to the exact W x H canvas with transparency; false = size to art aspect.",
+          "default": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "recolor",
+      "summary": "Fill all pixels with one solid RGB colour; alpha (the shape) is kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Target colour as #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "recolor_except_largest",
+      "summary": "Recolour every separate shape (e.g. text) to one solid colour, leaving the largest shape (the main picture) untouched; alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Target colour as #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "recolor_shape",
+      "summary": "Paint the single shape containing pixel (x, y) one solid colour (optionally only inside a box, to cut it off from touching art); alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "x",
+          "type": "int",
+          "help": "Column of a pixel inside the shape.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "help": "Row of a pixel inside the shape.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Fill colour, #RRGGBB.",
+          "default": "#000000",
+          "required": false
+        },
+        {
+          "name": "x0",
+          "type": "int",
+          "help": "Box left (px); -1 = whole image.",
+          "default": -1,
+          "required": false
+        },
+        {
+          "name": "y0",
+          "type": "int",
+          "help": "Box top (px); -1 = whole image.",
+          "default": -1,
+          "required": false
+        },
+        {
+          "name": "x1",
+          "type": "int",
+          "help": "Box right, exclusive (px); -1 = image edge.",
+          "default": -1,
+          "required": false
+        },
+        {
+          "name": "y1",
+          "type": "int",
+          "help": "Box bottom, exclusive (px); -1 = image edge.",
+          "default": -1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "replace_centre_art",
+      "summary": "Replace the centre artwork (between two side blocks) with another image, scaled to fit the old bounding box; side blocks untouched.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "art",
+          "type": "str",
+          "help": "Path to the replacement art (PNG with transparency, tight-cropped).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_gap",
+          "type": "int",
+          "help": "Min clear gap (px) separating the centre art from the side blocks.",
+          "default": 80,
+          "required": false
+        },
+        {
+          "name": "fit",
+          "type": "float",
+          "help": "Fraction of the old art's box the new art may fill (1.0 = full).",
+          "default": 1.0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "scale_main",
+      "summary": "Scale the main picture (largest shape + its loose wisps) by a factor in place; text and other solid shapes stay put.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "factor",
+          "type": "float",
+          "help": "Scale factor, e.g. 0.9 = 10% smaller.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "anchor",
+          "type": "str",
+          "help": "Fixed point: 'bottom' (bottom-centre) or 'center'.",
+          "default": "bottom",
+          "required": false
+        },
+        {
+          "name": "solid_px",
+          "type": "int",
+          "help": "A fragment with at least this many fully-opaque pixels counts as solid (text) and is not moved.",
+          "default": 150,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "sharpen",
+      "summary": "Alpha-aware unsharp mask (works on premultiplied colour so edges don't halo); also crisps the alpha edge.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "radius",
+          "type": "float",
+          "help": "Blur radius in px.",
+          "default": 1.6,
+          "required": false
+        },
+        {
+          "name": "amount",
+          "type": "float",
+          "help": "Strength (1.0 = 100%).",
+          "default": 1.2,
+          "required": false
+        },
+        {
+          "name": "threshold",
+          "type": "int",
+          "help": "Ignore differences below this (0-255) to avoid amplifying noise.",
+          "default": 0,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "shrink_middle_band",
+      "summary": "Make a patch an exact W:H ratio by shortening its middle band: the band's art is scaled down and centred, the sides filled with the band background (tiled from plain rows). Top/bottom bands untouched.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "ratio_w",
+          "type": "int",
+          "help": "Target aspect ratio width part (e.g. 6).",
+          "default": 2,
+          "required": false
+        },
+        {
+          "name": "ratio_h",
+          "type": "int",
+          "help": "Target aspect ratio height part (e.g. 3).",
+          "default": 1,
+          "required": false
+        },
+        {
+          "name": "band_y0",
+          "type": "int",
+          "help": "First row of the middle-band art.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "band_y1",
+          "type": "int",
+          "help": "Last row of the middle-band art (inclusive).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "art_x0",
+          "type": "int",
+          "help": "First column of the middle-band art.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "art_x1",
+          "type": "int",
+          "help": "Last column of the middle-band art (inclusive).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "fill_y0",
+          "type": "int",
+          "help": "First of the plain background rows to tile as filler.",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "fill_y1",
+          "type": "int",
+          "help": "Last of the plain background rows (inclusive).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "alpha_threshold",
+          "type": "int",
+          "help": "Alpha at/below this counts as empty when measuring the design.",
+          "default": 10,
+          "required": false
+        },
+        {
+          "name": "side_gap",
+          "type": "int",
+          "help": "If >= 0: stretch the art sideways so it ends this many px from the design's left/right edge (height still shrinks). -1 = keep proportions.",
+          "default": -1,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "straighten_stripes",
+      "summary": "Redraw wavy, tilted or uneven light stripes as perfectly straight, parallel, horizontal, evenly spaced and evenly thick; shapes cut by the stripes and coloured art on top are kept.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "level",
+          "type": "int",
+          "help": "Brightness (0-255) above which a pixel counts as stripe.",
+          "default": 128,
+          "required": false
+        },
+        {
+          "name": "pitch",
+          "type": "float",
+          "help": "Ideal distance between stripes in px; 0 = measure from the image.",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "thickness",
+          "type": "float",
+          "help": "Ideal stripe thickness in px; 0 = measure from the image.",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "protect_colour",
+          "type": "bool",
+          "help": "Keep coloured artwork on top of the stripes (e.g. a bow) undistorted.",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "margin",
+          "type": "int",
+          "help": "Extra px kept undistorted around that coloured artwork (covers its outline).",
+          "default": 15,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "strip_white",
+      "summary": "Remove near-white drawn pixels (e.g. invisible white watermarks) to full transparency.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "cutoff",
+          "type": "int",
+          "help": "Pixels with min(R,G,B) above this are removed (0-255).",
+          "default": 225,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "surrounded",
+      "summary": "Paint pixels whose whole neighbourhood is non-transparent (eroded interior) solid white; others untouched.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "radius",
+          "type": "int",
+          "help": "Neighbourhood radius (1 = 3x3, 2 = 5x5).",
+          "default": 2,
+          "required": false
+        },
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Paint colour for interior pixels, #RRGGBB.",
+          "default": "#FFFFFF",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "texture_fill",
+      "summary": "Fill dark art with a texture image (e.g. denim): black -> texture, white stays white, greys in between; alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "texture",
+          "type": "str",
+          "help": "Path to the texture sample image (a clean, fully filled crop).",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "scale",
+          "type": "float",
+          "help": "Resize the texture sample by this factor before filling.",
+          "default": 1.0,
+          "required": false
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "help": "Random seed for patch placement (change for a different layout).",
+          "default": 1,
+          "required": false
+        },
+        {
+          "name": "tries",
+          "type": "int",
+          "help": "Candidates tested per patch for the best seam match (higher = smoother, slower).",
+          "default": 40,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "threshold",
+      "summary": "Binarize colour to pure black/white by a luminance cutoff; alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "level",
+          "type": "int",
+          "help": "Luminance cutoff 0-255; >= level becomes white.",
+          "default": 128,
+          "required": false
+        },
+        {
+          "name": "invert",
+          "type": "bool",
+          "help": "Swap which side becomes white.",
+          "default": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "tint",
+      "summary": "Recolour dark art keeping its shading/texture: black -> colour, white stays white, greys in between; alpha kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Colour that black is mapped to, as #RRGGBB.",
+          "default": "#000000",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "white_to_alpha",
+      "summary": "Knock a white background out to alpha with a soft anti-aliased edge ramp.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "low",
+          "type": "int",
+          "help": "max(R,G,B) at/below this stays fully opaque.",
+          "default": 225,
+          "required": false
+        },
+        {
+          "name": "high",
+          "type": "int",
+          "help": "max(R,G,B) above this becomes fully transparent.",
+          "default": 245,
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "white_to_color",
+      "summary": "Repaint only white/near-white pixels with one colour (default black); other colours and alpha are kept.",
+      "preserves_alpha": true,
+      "params": [
+        {
+          "name": "color",
+          "type": "color",
+          "help": "Colour to paint the white parts, #RRGGBB.",
+          "default": "#000000",
+          "required": false
+        },
+        {
+          "name": "chroma_low",
+          "type": "int",
+          "help": "Max channel spread still counted as fully white (0-255).",
+          "default": 10,
+          "required": false
+        },
+        {
+          "name": "chroma_high",
+          "type": "int",
+          "help": "Channel spread from which a pixel counts as coloured (0-255).",
+          "default": 40,
+          "required": false
+        },
+        {
+          "name": "light_low",
+          "type": "int",
+          "help": "Darkest-channel value at or below which a pixel is not white.",
+          "default": 180,
+          "required": false
+        },
+        {
+          "name": "light_high",
+          "type": "int",
+          "help": "Darkest-channel value from which a pixel counts as fully light.",
+          "default": 230,
+          "required": false
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "name": "pdf2png",
+      "summary": "PDF design -> print-ready PNG(s): vector supersampling or lossless raster extraction, optional watermark strip, crop, print-size scaling, DPI metadata.",
+      "usage": "python dtf.py pdf2png [-h] [-o OUTDIR] [--dpi DPI] [--print-size W H] [--transparent] [--pad PAD] [--strip-white] pdf",
+      "options": [
+        {
+          "flags": [
+            "pdf"
+          ],
+          "help": "source PDF",
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "output folder",
+          "default": "assets/output"
+        },
+        {
+          "flags": [
+            "--dpi"
+          ],
+          "help": "output DPI (default 300)",
+          "default": 300
+        },
+        {
+          "flags": [
+            "--print-size"
+          ],
+          "help": "fit artwork inside a W x H cm canvas, e.g. --print-size 15 12",
+          "default": null
+        },
+        {
+          "flags": [
+            "--transparent"
+          ],
+          "help": "also write a tight-cropped transparent PNG",
+          "default": false
+        },
+        {
+          "flags": [
+            "--pad"
+          ],
+          "help": "transparent pixels around the crop (default 5)",
+          "default": 5
+        },
+        {
+          "flags": [
+            "--strip-white"
+          ],
+          "help": "remove white vector shapes / invisible watermarks",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "underbase",
+      "summary": "RGBA PNG -> <stem>_opaque / _reluctant / _partial / _surrounded / _white white-ink underbase variants.",
+      "usage": "python dtf.py underbase [-h] [-o OUTDIR] [--cutoff CUTOFF] [--radius RADIUS] image",
+      "options": [
+        {
+          "flags": [
+            "image"
+          ],
+          "help": "source RGBA PNG",
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "output folder",
+          "default": "assets/output"
+        },
+        {
+          "flags": [
+            "--cutoff"
+          ],
+          "help": "alpha threshold for the 'partial' variant (1-254)",
+          "default": 128
+        },
+        {
+          "flags": [
+            "--radius"
+          ],
+          "help": "neighbourhood radius for 'surrounded' (2 = 5x5)",
+          "default": 2
+        }
+      ]
+    },
+    {
+      "name": "finish",
+      "summary": "Final touch: crop to the design with a 1 px transparent margin (verified) and save as <outdir>/<name>.png under a short simple name. Never overwrites.",
+      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] image",
+      "options": [
+        {
+          "flags": [
+            "image"
+          ],
+          "help": null,
+          "default": null
+        },
+        {
+          "flags": [
+            "--name"
+          ],
+          "help": "Short file name, e.g. a simple Hebrew description",
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "Output folder (default: ready_dir in settings.json)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--pad"
+          ],
+          "help": "Transparent margin in px (default 1)",
+          "default": 1
+        },
+        {
+          "flags": [
+            "--alpha-threshold"
+          ],
+          "help": "Alpha at/below this counts as empty",
+          "default": 10
+        },
+        {
+          "flags": [
+            "--preview"
+          ],
+          "help": "Also save a flattened preview PNG here",
+          "default": null
+        },
+        {
+          "flags": [
+            "--preview-color"
+          ],
+          "help": "Preview background colour",
+          "default": "#000000"
+        },
+        {
+          "flags": [
+            "--size"
+          ],
+          "help": "Fit the cropped design inside W x H cm (0 = set by the other side)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--dpi"
+          ],
+          "help": "Print DPI (default 300)",
+          "default": 300
+        },
+        {
+          "flags": [
+            "--grow-only"
+          ],
+          "help": "With --size: only enlarge to the box, never shrink a bigger design",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "upscale",
+      "summary": "AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: edge colours are spread under transparent pixels first, the alpha is resized back.",
+      "usage": "python dtf.py upscale [-h] -o OUTPUT image",
+      "options": [
+        {
+          "flags": [
+            "image"
+          ],
+          "help": null,
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--output"
+          ],
+          "help": null,
+          "default": null
+        }
+      ]
+    }
+  ]
+}

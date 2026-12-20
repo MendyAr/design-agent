@@ -1,0 +1,122 @@
+# CLAUDE.md — DTF Designer
+
+When working for the agent's user (chats in their language, finished designs to their Downloads), read **AGENT.md** and `learning/profile.md` first; this file is the toolkit reference.
+
+Image-manipulation toolkit for DTF (direct-to-film) printing. When asked to
+manipulate an image, **use `dtf.py` — don't write ad-hoc image code.** If
+nothing in the manifest fits, say so (or add an operation, see below) rather
+than improvising.
+
+## Routing a request
+
+1. **Discover.** `python dtf.py manifest` prints live JSON — never hard-code the
+   list. `operations[]`: one image in → one image out (`name`, `summary`,
+   `preserves_alpha`, typed `params`). `workflows[]`: multi-file jobs
+   (`usage`, `options`).
+2. **Pick** by intent (quick map below, confirm against the manifest).
+3. **Run.**
+   ```
+   python dtf.py run <op> -i IN -o OUT [--param value ...]
+   python dtf.py pdf2png <PDF> [-o DIR] [--print-size W H] [--dpi N] [--transparent] [--pad N] [--strip-white]
+   python dtf.py underbase <PNG> [-o DIR] [--cutoff N] [--radius N]
+   python dtf.py upscale <PNG> -o OUT
+   python dtf.py clean-work [DAYS]
+   python dtf.py finish <PNG> --name NAME [-o DIR] [--size W_CM H_CM [--grow-only]] [--dpi 300] [--pad 1] [--preview PATH]
+   ```
+   Param types: `int`, `float`, `bool` (`true`/`false`; bare `--flag` = true),
+   `str`, `color` (`#RRGGBB`). Pass only params the manifest lists.
+4. **Check the result line.** Success: `OK  <name>  ->  <path>`. Failure:
+   `ERROR ...` + exit code 2, with the valid names/params listed — fix and retry,
+   or report back.
+
+On Windows use `py` instead of `python` if `python` isn't on PATH.
+
+## Intent → command
+
+| Request | Command |
+|---|---|
+| invert / make it white / flip black↔white | `run invert_rgb` |
+| make it all one colour (gold, red…) | `run recolor --color #RRGGBB` |
+| change one colour family to another, keep the shading (olive → burgundy, green camo → red camo) | `run hue_swap --color #RRGGBB [--hue_low 48 --hue_high 175] [--anchor 50]` — raise `--anchor` (75–90) if the result looks too bright/pink |
+| colourway / pattern instead of plain white (winter colours, leopard/spotted, off-white) | `run pattern_color --style S [--palette P] [--size PX] [--seed N]` after `halftone`. S: winter · winter_dots (centre→out) · stripes/marble (`--angle`) · swirl · patches · rings · leopard_real (realistic) · image (`--texture "מנומר רפרנס.png" --size 150` = scale %; a bare file name is looked up in `textures_dir` from settings.json, where the pattern/fabric references live) · solid (`--color #F3EBDC` off-white). P presets (muted — DTF dislikes neon): winter, winter_out, aurora, icy_pastel, frost, nordic, berry_frost, pine, leopard_real, snow_leopard_real. Leopard/dark patterns: add `--protect 5` (up to 12 = more readable, less pattern) to keep black away from cut-out lettering. Alpha untouched. |
+| clean scan to solid black & white | `run threshold --level N` |
+| grayscale | `run grayscale` |
+| remove white/solid background | `run color_to_alpha --color #FFFFFF --tolerance N` (hard edge) or `run white_to_alpha` (soft edge) |
+| remove invisible white watermark | `run strip_white` |
+| clean up fuzzy edges for printing | `run alpha_harden --cutoff N` |
+| add contour / outline / border around the design | `run outline --width PX --color #RRGGBB` (default: border only around the outside, holes such as the inside of a hollow heart stay transparent; `--inside fill` fills holes with the border colour, `--inside outline` borders inner edges too; `--round false` for sharp corners). Fringe/hairs thinner than `--ignore_wisps` (6 px) are skipped so the border stays smooth; raise it for very hairy art, 0 to trace every hair. Canvas grows by the width. |
+| trim empty space around it | `run autocrop --padding N` |
+| final touch / finish / crop and name (always the last step for the user) | `finish IN --name "<simple name>" [-o DIR] [--size W_CM H_CM] [--preview P]` — crops to the design with a verified 1 px margin, saves `DIR/<name>.png` (DIR defaults to `ready_dir`), refuses to overwrite; `--size` scales the cropped design to fit W×H cm at 300 DPI (0 = set by the other side; `--grow-only` = only enlarge); output is always tagged 300 DPI. See AGENT.md section 4 for naming. |
+| AI upscale keeping transparency | `upscale IN -o OUT` — fal recraft crisp (~4x, one billed call); edge colours are spread under transparent pixels first, the alpha is resized back (crisp itself drops alpha). |
+| clear old intermediates | `clean-work [DAYS]` — deletes files older than DAYS (default 7) in `assets/output/work` only. |
+| add fog / glow / cloud around a logo (logo cut out) | `run make_fog --spread PX --fade PX [--shape follow\|oval] [--rough 0-1]` (canvas grows), then `halftone --fade_pct 70` for dots, then `pattern_color` for a colourway |
+| fog / glow / smoke → dots, halftone, "white dots instead of fog" | `run halftone --cell N --color #FFFFFF [--shape round\|square\|line\|stipple]` plus ONE fade control: `--fade PX` (dotted band of PX at the outer edge, core solid) · `--fade_pct P` (band = P% of edge→centre; 100 = fade from the centre) · `--hold PX` (solid PX around the cut-out art, then fade to the edge) · none = dot size follows the fog. Cut-out lettering stays crisp. Do it at final print size. |
+| stripes are wavy / not straight / not parallel | `run straighten_stripes` (light stripes on dark; coloured art on top is kept) |
+| PDF → PNG / at W×H cm | `pdf2png` (add `--strip-white` if white blobs appear once transparent) |
+| dark logo/text on white or cream paper (JPG) → clean transparent shape | `run ink_to_alpha --scale 1 --color #000000` (then `recolor` for other colours) |
+| white fog / vignette fade left at the bottom of a cut-out photo (e.g. animal fur fading to white) | `run defog --from_y Y` (Y = just below the face; add a 2nd pass first with `--reach 120 --edge_fade 80` for side fog) |
+| remove one separate element (divider line, stray mark) | `run erase_shape --x X --y Y` (a pixel inside it) |
+| make the picture bigger/smaller but keep the text where it is | `run scale_main --factor F [--anchor bottom\|center]` |
+| text/other shapes one colour, keep the main picture as is | `run recolor_except_largest --color #RRGGBB` |
+| preview on a solid background (e.g. black, for WhatsApp) | `run flatten_bg --color #000000` — display only, not for print |
+| white underbase / white-ink layer | `underbase` for all five variants, or one: `run alpha_mask --mode opaque\|any\|partial`, `run surrounded --radius N`, `run recolor --color #FFFFFF` |
+
+## fal.ai models (AI generation/editing, bg removal, upscale)
+
+Use fal only when no local operation does the job (new art from an idea or
+screenshot, AI edits, background removal on hard images, upscaling). Local ops
+stay first for halftone, recolor, outline and the rest.
+
+```
+python dtf.py fal-status                      # local check, nothing billed
+python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--name STEM]
+```
+
+- The key is `FAL_KEY` in `.env` next to dtf.py (see `.env.example`). Never
+  print, copy or ask for it; if `fal-status` says absent, tell the user to add
+  it there.
+- Before calling a model, read its input schema on its fal.ai page and pass
+  only the inputs it lists. `--file image_url=in.png` uploads a local file and
+  passes its URL.
+- Every call is billed. Do not re-run a call whose result is unclear; check
+  first. "out of credit" means the account needs credit.
+- Result files are saved to `-o DIR` (default `assets/output`) as
+  `<name>_<n>.<ext>`; check them before handing over.
+
+## Guarantees
+
+- Input is converted to RGBA; output is always PNG RGBA.
+- `preserves_alpha: true` ops are verified after running — if alpha changed the
+  run fails instead of writing a bad file. When the user says "keep the
+  transparency", prefer these.
+- `preserves_alpha: false` ops rewrite alpha on purpose; use them only when the
+  transparency itself should change.
+- DPI metadata on the input is carried to the output.
+
+## Conventions
+
+- Machine-specific folders (pattern references, the DTF Ready folder) live only
+  in `settings.json` next to `dtf.py`. Never write a laptop path anywhere else;
+  on another computer only that file changes.
+
+- Source art lives in `assets/input/`, results go to `assets/output/`
+  (workflows default there). Never overwrite the input; when chaining, write each
+  step to a new file so intermediates can be inspected.
+- White-on-transparent output looks blank on a white background — say so when
+  handing it over.
+- `pdf2png` needs poppler (`pdftocairo`, `pdfimages`, `pdfinfo`) on PATH; if it
+  errors about poppler, tell the user rather than working around it.
+
+## Adding an operation
+
+Copy `src/dtf_designer/operations/_template.py`, implement
+`(H, W, 4) uint8 -> (H, W, 4) uint8`, decorate with `@register(...)`
+(`preserves_alpha=False` only if it must touch alpha), import it in
+`operations/__init__.py`, add a test, then:
+
+```
+python dtf.py manifest > operations_manifest.json
+python -m pytest -q
+```
+
+The test suite fails if `operations_manifest.json` is out of date.

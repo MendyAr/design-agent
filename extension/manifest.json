@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.3",
+  "name": "design-tools",
+  "display_name": "Design Tools",
+  "version": "1.0.1",
+  "description": "DTF design tools on this PC: image operations, fal.ai models, saving to Downloads.",
+  "author": { "name": "Design Agent" },
+  "server": {
+    "type": "python",
+    "entry_point": "server/launcher.py",
+    "mcp_config": {
+      "command": "py",
+      "args": ["-3", "${__dirname}/server/launcher.py", "${user_config.project_folder}"],
+      "env": { "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8" }
+    }
+  },
+  "tools": [
+    { "name": "dtf", "description": "Run dtf.py (operations, finish, fal models)" },
+    { "name": "list_files", "description": "List images in Downloads or project folders" },
+    { "name": "copy_file", "description": "Copy a file between allowed folders" },
+    { "name": "save_image_base64", "description": "Save image bytes into assets/input" },
+    { "name": "view_image", "description": "Preview an image" },
+    { "name": "read_text", "description": "Read a text file in the project folder" },
+    { "name": "write_text", "description": "Write a text file in the project folder" }
+  ],
+  "user_config": {
+    "project_folder": {
+      "type": "directory",
+      "title": "Design Agent folder",
+      "description": "The folder that holds dtf.py and mcp_server.py",
+      "required": true,
+      "default": "${HOME}/Projects/Design Agent"
+    }
+  },
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "python": ">=3.10" }
+  }
+}

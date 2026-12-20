@@ -1,0 +1,45 @@
+"""Importing this package registers every built-in operation.
+
+To add an operation, copy `_template.py`, decorate the function with
+@register(...), and import the module below. That is the only wiring required:
+the CLI, `list`, and `manifest` pick it up automatically.
+"""
+from . import (  # noqa: F401  (imported for their registration side effects)
+    alpha_harden,
+    alpha_mask,
+    autocrop,
+    border_hue_swap,
+    background_to_alpha,
+    color_to_alpha,
+    defog,
+    erase_shape,
+    fill_enclosed,
+    fit_aspect,
+    flatten_bg,
+    grayscale,
+    halftone,
+    hue_swap,
+    green_to_alpha,
+    ink_to_alpha,
+    invert_rgb,
+    make_fog,
+    mirror_dashed_bars,
+    outline,
+    overlay_art,
+    pattern_color,
+    print_resize,
+    recolor,
+    recolor_except_largest,
+    recolor_shape,
+    replace_centre_art,
+    scale_main,
+    sharpen,
+    shrink_middle_band,
+    straighten_stripes,
+    surrounded,
+    texture_fill,
+    threshold,
+    tint,
+    white_cleanup,
+    white_to_color,
+)
