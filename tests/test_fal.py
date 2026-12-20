@@ -51,3 +51,9 @@ def test_cli_parses_fal_args():
          "--file", "image_url=in.png", "-o", "out", "--name", "heart"])
     assert ep == "fal-ai/x" and args == {"prompt": "a heart", "num_images": 2}
     assert files == {"image_url": "in.png"} and outdir == "out" and stem == "heart"
+
+
+def test_split_list_name_for_several_reference_pictures():
+    assert fal_api.split_list_name("image_urls.2") == ("image_urls", 2)
+    assert fal_api.split_list_name("image_url") == ("image_url", None)
+    assert fal_api.split_list_name("a.b") == ("a.b", None)
