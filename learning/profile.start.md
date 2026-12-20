@@ -9,6 +9,8 @@ Replace every TODO. Ask the helper one question at a time.
 - Phone and computer (e.g. Android + Windows PC): TODO
 - Anything that helps talking with them (age, how technical, what to avoid): TODO
 - Plain design words they know (in their language): TODO (e.g. design, print, colour, outline/contour, halftone, black and white, background, transparent, size, Downloads)
+- Words with a special meaning for them (what they say -> what to make, and why): TODO (e.g. a word for 'fog' that should mean halftone)
+- Their name for the folder where finished designs go: TODO (e.g. "Downloads" or "the designs folder")
 
 ## The helper (last resort only, AGENT.md section 1)
 - Who set this up and how the user reaches them: TODO

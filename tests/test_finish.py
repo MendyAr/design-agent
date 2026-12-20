@@ -83,3 +83,14 @@ def test_clean_work_removes_only_old_files(tmp_path):
     os.utime(old, (t, t))
     removed = clean_work(7, tmp_path)
     assert removed == [old] and new.exists() and not old.exists()
+
+
+def test_clean_work_job_removes_one_request_folder(tmp_path):
+    from dtf_designer.workflows import clean_work
+    (tmp_path / "job_a").mkdir(); (tmp_path / "job_b").mkdir()
+    (tmp_path / "job_a" / "1.png").write_bytes(b"x")
+    (tmp_path / "job_b" / "1.png").write_bytes(b"x")
+    removed = clean_work(work_dir=tmp_path, job="job_a")
+    assert len(removed) == 1 and not (tmp_path / "job_a").exists() and (tmp_path / "job_b").exists()
+    with pytest.raises(ValueError):
+        clean_work(work_dir=tmp_path, job="../job_b")

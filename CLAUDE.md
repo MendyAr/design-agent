@@ -1,6 +1,6 @@
 # CLAUDE.md — DTF Designer
 
-When working for the agent's user (chats in their language, finished designs to their Downloads), read **AGENT.md** and `learning/profile.md` first; this file is the toolkit reference.
+When working for the agent's user (chats in their language, finished designs to the output folder chosen at setup), read **AGENT.md** and `learning/profile.md` first; this file is the toolkit reference.
 
 Image-manipulation toolkit for DTF (direct-to-film) printing. When asked to
 manipulate an image, **use `dtf.py` — don't write ad-hoc image code.** If

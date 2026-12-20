@@ -246,6 +246,11 @@ def measure_margins(arr: np.ndarray, alpha_threshold: int = 10) -> Tuple[int, in
     return int(rows[0]), int(h - 1 - rows[-1]), int(cols[0]), int(w - 1 - cols[-1])
 
 
+# Finished designs go to settings.json "ready_dir" (chosen at setup); without
+# it, to a dedicated folder inside the project.
+DEFAULT_READY_DIR = Path(__file__).resolve().parent.parent.parent / "ready"
+
+
 def finish(
     image: PathLike,
     name: str,
@@ -270,7 +275,9 @@ def finish(
     """
     from .settings import get_setting
 
-    target_dir = Path(outdir or get_setting("ready_dir") or "assets/output/ready")
+    target_dir = Path(outdir or get_setting("ready_dir") or DEFAULT_READY_DIR)
+    if not outdir and not get_setting("ready_dir"):
+        target_dir.mkdir(parents=True, exist_ok=True)
     if not target_dir.is_dir():
         raise FileNotFoundError(f"finish: output folder not found: {target_dir}")
     target = target_dir / f"{clean_name(name)}.png"
@@ -369,11 +376,23 @@ def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOI
 WORK_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "output" / "work"
 
 
-def clean_work(days: float = 7, work_dir: Optional[PathLike] = None) -> List[Path]:
-    """Delete files older than `days` in assets/output/work (intermediates only)."""
+def clean_work(days: float = 7, work_dir: Optional[PathLike] = None,
+               job: Optional[str] = None) -> List[Path]:
+    """Delete intermediates in assets/output/work: files older than `days`, or,
+    with `job`, the whole assets/output/work/<job>/ folder of one request."""
+    import shutil
     import time
 
     base = Path(work_dir) if work_dir else WORK_DIR
+    if job:
+        target = (base / job).resolve()
+        if target.parent != base.resolve() or not job.strip(" ./\\"):
+            raise ValueError(f"clean-work: bad job name {job!r}")
+        if not target.is_dir():
+            return []
+        files = [p for p in target.rglob("*") if p.is_file()]
+        shutil.rmtree(target)
+        return files
     if not base.is_dir():
         return []
     cutoff = time.time() - days * 86400
@@ -382,4 +401,7 @@ def clean_work(days: float = 7, work_dir: Optional[PathLike] = None) -> List[Pat
         if p.is_file() and p.stat().st_mtime < cutoff:
             p.unlink()
             removed.append(p)
+    for d in sorted((d for d in base.rglob("*") if d.is_dir()), reverse=True):
+        if not any(d.iterdir()):
+            d.rmdir()
     return removed

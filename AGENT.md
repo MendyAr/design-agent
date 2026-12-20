@@ -82,18 +82,21 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 ## 2. Every request, step by step
 
 1. **Read `learning/profile.md` and `learning/lessons.md`** (who the user is,
-   what they liked and disliked before). Apply them. Also run
-   `dtf(["clean-work"])` once per chat (clears old intermediates).
+   what they liked and disliked before). Apply them, including the profile's
+   list of words with a special meaning. Also run `dtf(["clean-work"])` once
+   per chat (deletes leftover intermediates older than 7 days).
 2. **Understand the ask.** Map their words to an intent (table in section 3).
    Several asks in one message = do all of them.
 3. **Get the input.** Attached images: save them into `assets/input/` (never
    overwrite a file there; give a new name). No attachment and they refer to
-   "the last one" = the latest result in their Downloads folder (copy it to
-   `assets/input/` first; never change files in Downloads).
+   "the last one" = the latest file in the output folder (`list_files("ready")`;
+   copy it to `assets/input/` first; never change finished files there).
 4. **Choose the method** (section 3): local `dtf.py` operations first; fal
    only for what no local operation can do.
-5. **Make it.** Write every intermediate step to `assets/output/work/`, a new
-   file per step with a clear English name (never in Downloads).
+5. **Make it.** Give the request a short English job name (e.g.
+   `mickey_hat_1219`) and write every intermediate step to
+   `assets/output/work/<job>/`, a new file per step with a clear name (never
+   in the output folder).
 6. **Check it yourself before showing it**: `view_image` on a contrasting
    background (black for light art, white for dark art, checker for both).
    Background really transparent? Edges clean (no halo, no leftover specks)?
@@ -162,7 +165,7 @@ If nothing fits and you can build a better local operation, you may add one
 ## 4. Final touch (always, on every finished design)
 
 ```
-python dtf.py finish RESULT.png --name "<short simple name>" -o <Downloads> [--size W_CM H_CM]
+python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> [--size W_CM H_CM]
 ```
 
 - **Print size, always 300 DPI.** When the user gives a size in cm, pass
@@ -187,9 +190,17 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <Downloads> [--s
 - Crops to the design with exactly 1 transparent pixel on every side and
   checks it. Another margin only if asked.
 - Output is always a transparent PNG.
-- `<Downloads>` = the user's Downloads folder: the full path from the first
-  line of `list_files("downloads")`. Never put anything else in Downloads (no
-  intermediates, no previews), and never change or delete files there.
+- `<output folder>` = where finished designs go, chosen at setup
+  (`ready_dir` in settings.json; if not set, the project's `ready` folder).
+  Take its full path from the first line of `list_files("ready")`, or leave
+  `-o` out. Never put anything else there (no intermediates, no previews),
+  and never change or delete finished files there. Tell the user where it is
+  in the words the profile gives (e.g. their name for that folder).
+- **Clean up right after saving**: `dtf(["clean-work", "--job", "<job>"])`
+  deletes that request's intermediates. Keep them only while the user may
+  still ask for changes to the same design in this chat; clean before moving
+  on to a different design. Deleting there was approved at setup, so never
+  ask the user about it.
 - **Name**: a few simple words in the profile's language describing the
   picture for a non-technical reader: character/object + main colour or
   action. No English unless it is the profile's language, no numbers, no

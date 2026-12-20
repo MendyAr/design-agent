@@ -64,8 +64,8 @@ if ($hasKey) {
     }
 }
 
-# 4. settings.json (finished designs go to this PC's Downloads folder)
-Step "Settings"
+# 4. settings.json: where finished designs go (chosen here, once)
+Step "Folder for finished designs"
 $settingsFile = Join-Path $Root 'settings.json'
 if (Test-Path $settingsFile) {
     Ok "settings.json already exists (kept as is)"
@@ -76,9 +76,19 @@ if (Test-Path $settingsFile) {
         $downloads = [Environment]::ExpandEnvironmentVariables($downloads)
     } catch { }
     if (-not $downloads) { $downloads = Join-Path $env:USERPROFILE 'Downloads' }
-    $json = [ordered]@{ ready_dir = $downloads; downloads_dir = $downloads } | ConvertTo-Json
+    $projectReady = Join-Path $Root 'ready'
+    Write-Host "   Where should finished designs be saved?"
+    Write-Host "     1 = this PC's Downloads folder ($downloads)"
+    Write-Host "     2 = a 'ready' folder inside this Design Agent folder ($projectReady)"
+    Write-Host "     or paste any other folder path."
+    $answer = (Read-Host "   Choice [2]").Trim().Trim('"')
+    if ($answer -eq '1') { $ready = $downloads }
+    elseif ($answer -eq '' -or $answer -eq '2') { $ready = $projectReady }
+    else { $ready = $answer }
+    New-Item -ItemType Directory -Force -Path $ready | Out-Null
+    $json = [ordered]@{ ready_dir = $ready; downloads_dir = $downloads } | ConvertTo-Json
     [IO.File]::WriteAllText($settingsFile, $json, (New-Object Text.UTF8Encoding $false))
-    Ok "finished designs will go to $downloads"
+    Ok "finished designs will go to $ready"
 }
 
 # 5. Work folders and learning files (both stay on this PC, never on GitHub)
@@ -152,7 +162,9 @@ Write-Host "   The folder path is copied to the clipboard:"
 Write-Host "   $Root" -ForegroundColor White
 Write-Host "   In Claude Desktop: Settings > Extensions > Advanced settings > Install Extension..."
 Write-Host "   pick extension\design-tools.mcpb, then paste the path above as 'Design Agent folder'."
-Write-Host "   Status must show Running. Then set every Design Tools tool to 'Always allow'."
+Write-Host "   Status must show Running. Then set every Design Tools tool to 'Always allow'"
+Write-Host "   (so the agent can save, change and delete its own files with no questions)."
 Start-Process explorer.exe -ArgumentList (Join-Path $Root 'extension')
 
 Step "Done. Next: agent\SETUP.md part C (Claude project, then write setup there for the interview)."
+Write-Host "   REMINDER: fill in the profile (learning\profile.md) in that interview, or copy a ready profile.md into learning\." -ForegroundColor Yellow
