@@ -84,7 +84,9 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
   it there.
 - Before calling a model, read its input schema on its fal.ai page and pass
   only the inputs it lists. `--file image_url=in.png` uploads a local file and
-  passes its URL.
+  passes its URL. For a list input (several reference pictures) number the
+  name: `--file image_urls.1=a.png --file image_urls.2=b.png` sends
+  `image_urls` as a list in that order.
 - Every call is billed. Do not re-run a call whose result is unclear; check
   first. "out of credit" means the account needs credit.
 - Result files are saved to `-o DIR` (default `assets/output`) as
