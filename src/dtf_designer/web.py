@@ -68,7 +68,7 @@ def _search_ddgs(query: str, n: int, transparent: bool) -> List[Dict]:
 
 
 def _search_bing_builtin(query: str, n: int, transparent: bool) -> List[Dict]:
-    q = {"q": query, "form": "HDRSC2", "first": "1"}
+    q = {"q": query, "form": "HDRSC2", "first": "1", "setmkt": "en-US", "setlang": "en", "cc": "US"}
     if transparent:
         q["qft"] = "+filterui:photo-transparent"
     page, _, _ = _get("https://www.bing.com/images/search?" + urllib.parse.urlencode(q), accept="text/html")
