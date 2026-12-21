@@ -96,10 +96,10 @@ settings.json), `ready_dir` or `textures_dir`.
 Install once:
 
 1. `py -m pip install -r requirements.txt`
-2. In Claude Desktop: Settings > Desktop app > Extensions "Manage" >
-   Advanced settings > Extension Developer > "Install Extension…", and pick
-   `extension\design-tools.mcpb` from this folder. When asked for the
-   "Design Agent folder", choose this folder.
+2. In Claude Desktop: Settings > Desktop app > Extensions "Manage" (or
+   Settings > Extensions), drag `extension\design-tools.mcpb` from this folder
+   onto the page and Install. When asked for the "Design Agent folder", paste
+   this folder's full path.
 3. It should then be listed under Local MCP servers on the same page.
 
 The extension only starts this folder's `mcp_server.py` (with `py -3`), so
