@@ -24,6 +24,7 @@ than improvising.
    python dtf.py web-search "QUERY" [-n 8] [--transparent] [-o DIR]
    python dtf.py web-get URL -o OUT
    python dtf.py sheet IMG [IMG ...] -o OUT
+   python dtf.py video LINK|FILE -o DIR [-n 8] [--every 0.2]
    python dtf.py library add|find|list|show|update|use|remove|import ...
    python dtf.py finish <PNG> --name NAME [-o DIR] [--size W_CM H_CM [--grow-only]] [--dpi 300] [--pad 1] [--preview PATH]
    ```
@@ -53,6 +54,8 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | final touch / finish / crop and name (always the last step for the user) | `finish IN --name "<simple name>" [-o DIR] [--size W_CM H_CM] [--preview P]` — crops to the design with a verified 1 px margin, saves `DIR/<name>.png` (DIR defaults to `ready_dir`), refuses to overwrite; `--size` scales the cropped design to fit W×H cm at 300 DPI (0 = set by the other side; `--grow-only` = only enlarge); output is always tagged 300 DPI. See AGENT.md section 4 for naming. |
 | AI upscale keeping transparency | `upscale IN -o OUT` — fal recraft crisp (~4x, one billed call); edge colours are spread under transparent pixels first, the alpha is resized back (crisp itself drops alpha). |
 | find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `assets/output/work/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
+| design from a video / "the shirt in this TikTok" | `video LINK -o DIR [-n 8]` — downloads the video (yt-dlp: TikTok, Instagram, YouTube, Facebook …; or a local video file) and saves the N sharpest frames spread over it as 01.png… + numbered `sheet.png` with times. Then `run crop` the design, fal kontext flat redraw on green, `green_to_alpha`, `upscale` (AGENT.md section 7). |
+| cut a rectangle out of a photo / frame | `run crop --left L --top T --right R --bottom B` (percent of width/height) |
 | show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
 | "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
 | clear old intermediates | `clean-work [DAYS]` — deletes files older than DAYS (default 7) in `assets/output/work` only. |

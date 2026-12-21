@@ -19,6 +19,10 @@ Subcommands:
                            and write a numbered sheet.png + candidates.json.
   web-get URL -o OUT       Download one picture (image link or page) as PNG.
   sheet IMG [IMG ...] -o OUT  Numbered contact sheet of several pictures.
+  video LINK|FILE -o DIR [-n 8]
+                           Download a video (TikTok, Instagram, YouTube ...) or
+                           open a video file; save its sharpest frames as
+                           01.png ... and a numbered sheet.png with their times.
   library add|find|list|show|update|use|remove|import ...
                            Reference library (fabrics, logos, characters,
                            finished designs). `library -h` for details.
@@ -42,7 +46,7 @@ from .registry import all_operations, get
 from .runner import coerce_params, run_operation
 from .workflows import ai_upscale, clean_work, finish, pdf_to_png, underbase_set
 from . import fal_api
-from .refs_cli import REFS_COMMANDS, library_parser, refs_main, web_search_parser
+from .refs_cli import REFS_COMMANDS, library_parser, refs_main, video_parser, web_search_parser
 
 
 def _pdf2png_parser() -> argparse.ArgumentParser:
@@ -108,6 +112,9 @@ WORKFLOWS = {
     "web-search": ("Find pictures on the web (free, no key), download the best N as 01.png ... and a "
                    "numbered sheet.png to choose from (show it to the user to pick a style).",
                    web_search_parser),
+    "video": ("Download a video from a link (TikTok, Instagram, YouTube, Facebook; free, no key) or open "
+              "a video file, and save its N sharpest frames spread over the video as 01.png ... plus a "
+              "numbered sheet.png labelled with each frame's time.", video_parser),
     "library": ("Reference library on this PC (fabric, logo, character, design, inspiration): add, "
                 "find by words in any language (with --sheet for a numbered picture), update, use, import.",
                 library_parser),
@@ -308,7 +315,7 @@ def _main(argv: List[str] | None = None) -> int:
         return 0
 
     print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | clean-work | "
-          "web-search | web-get | sheet | library | fal-status | fal | help")
+          "web-search | web-get | sheet | library | video | fal-status | fal | help")
     return 2
 
 

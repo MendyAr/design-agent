@@ -128,6 +128,7 @@ repeatable: always prefer them when one fits.
 | repaint, change a colour | `run recolor` (all one colour) or `run hue_swap` (one colour family, keep shading); multi-part repaint the ops can't do → fal edit |
 | remove the background | solid simple background → `color_to_alpha` / `white_to_alpha`; anything else (photo, gradient, busy art) → fal `fal-ai/birefnet` |
 | bigger, not sharp, blurry, screenshot, at X cm | `upscale IN -o OUT` (fal, ~4x, keeps transparency); screenshot: remove background first (birefnet), crop, then upscale; if still more than ~1.5x short of the size, upscale once more. Flat logo/text on paper → `run ink_to_alpha` first |
+| a video link (TikTok, Instagram, YouTube, Facebook) or a video: "take the design from the shirt in this video" | section 7: `video` for the sharpest frames, crop each design, AI flat redraw on green, cut out, upscale |
 | a known character, logo, fabric or "like before" | reference library first, then the web (section 6); the found picture is the base or the reference for a fal edit |
 | new design from an idea / description / example picture | fal generation (below), then bg removal if needed, then upscale if small |
 | change / add / remove an element | fal edit `fal-ai/flux-pro/kontext` with the image |
@@ -367,3 +368,46 @@ dtf sheet A.png B.png C.png -o assets/output/work/<job>/options.png    (numbered
 - Web pictures land in the job's work folder, which is deleted after saving.
   When the user picks one, `library add` it (kind `character`/`logo`/...,
   `--source` = the page link) so it is kept.
+
+## 7. Designs from a video (TikTok, Instagram, YouTube, Facebook)
+
+The user sends a link to a video (or says "the shirt in this video") and
+wants the design(s) on the clothes, as print-ready files.
+
+```
+dtf video "<link>" -o assets/output/work/<job>/video [-n 8]
+```
+
+1. `video` downloads the video (free, no account) and saves its sharpest
+   frames spread over the whole video as `01.png` ... (full size) and a
+   numbered `sheet.png` labelled with each frame's time. Look at the sheet
+   (`view_image`). A shirt often has more than one design (front AND back,
+   sleeve): find every one, and for each pick the frame where it is biggest,
+   flattest and sharpest (`view_image` the full frame to be sure). If no
+   frame is good enough, run `video` again with `-n 16` (more frames).
+2. Crop each design out of its frame with a little margin:
+   `run crop --left L --top T --right R --bottom B` (percent of the frame,
+   judged on the preview; check the crop with `view_image`, nothing cut off).
+3. Flat redraw, one billed call per design: `fal fal-ai/flux-pro/kontext
+   --file image_url=<crop> --prompt "Extract the printed graphic from this
+   photo of a hoodie back and turn it into a perfectly flat, straight-on,
+   print-ready standalone artwork on a plain bright green (#00FF00)
+   background. Keep exactly the same design: <describe every element, the
+   words exactly as written (say which language), colours>. Same colours and
+   layout. Remove all fabric, folds, texture, blur, lighting and
+   perspective. Sharp, clean, high detail edges. No garment, no mockup, no
+   shadow." --num_images 2 --aspect_ratio 1:1 --output_format png
+   --safety_tolerance 5`. Here the words "photo of a hoodie" are fine: it is
+   the input, not what you ask for. Use another background colour if the
+   design itself has green.
+4. Pick the closer of the two (letters, faces, details vs the frame), then
+   `run green_to_alpha --threshold 35 --despill_reach 8`, check on black
+   and white for green leftovers, `upscale`, and continue as usual (show,
+   then final touch). One name per design (e.g. "front"/"back" in the user's
+   words).
+5. Tell the user plainly that it is a redraw from a video, so small details
+   may differ from the original print, and ask if it's good.
+
+If the link can't be downloaded (private video, removed, site blocked), ask
+the user in simple words for a screenshot of the moment the design shows
+best (or a photo of the shirt) and work from that the same way (steps 2-5).

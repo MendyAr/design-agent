@@ -31,7 +31,7 @@ mcp = FastMCP(
     "design-tools",
     instructions=(
         "DTF design tools on this PC. Use `dtf` for every image step (same commands as "
-        "dtf.py: manifest, run, finish, fal, fal-status, web-search, library, sheet, ...). Read the "
+        "dtf.py: manifest, run, finish, fal, fal-status, web-search, library, sheet, video, ...). Read the "
         "manifest before choosing an operation. Every `dtf fal` call is billed: never "
         "repeat one whose result is unclear. Use view_image to check each result."
     ),

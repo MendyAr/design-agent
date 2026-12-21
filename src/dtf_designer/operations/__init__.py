@@ -11,6 +11,7 @@ from . import (  # noqa: F401  (imported for their registration side effects)
     border_hue_swap,
     background_to_alpha,
     color_to_alpha,
+    crop,
     defog,
     erase_shape,
     fill_enclosed,
