@@ -4,7 +4,8 @@ A phone-first design agent for DTF printing, for people who are not technical:
 they describe what they want (in their own language, from the Claude app) and
 the agent makes a print-ready transparent PNG in the folder chosen at setup (default Downloads).
 The agent's playbook is `AGENT.md`, setup steps are `agent/SETUP.md`, what it
-learns about its user is in `learning/` (kept on their PC only).
+learns about its user is in `learning/` (synced with a separate private repository,
+never in this one).
 The toolkit below does the image work.
 
 ## Install on a new PC (Windows)
@@ -15,18 +16,23 @@ The toolkit below does the image work.
    asks for the fal key (saved only in `.env`, never uploaded), writes
    `settings.json` (asks where finished designs go: Downloads by default, the project's `ready` folder, or any path), and opens the
    extension folder with the folder path on the clipboard.
-3. Finish the rest in `agent/SETUP.md` (copy a profile from another PC if you have
-   one, the extension, the Claude project, or the setup interview that writes
+3. install.bat also links `learning/` to your **private profile repository** (address +
+   a read/write key; Enter skips). Finish the rest in `agent/SETUP.md` (the
+   extension, the Claude project, or the setup interview that writes
    `learning/profile.md`).
 
 **New version:** push to GitHub, then on the user's PC double-click **`update.bat`**
 and reopen Claude Desktop. install.bat links the folder to GitHub (installs
-Git; the repository is public, so no key is needed), so updates only replace code and docs.
+Git; the repository is public, so no key is needed), so updates replace code and docs,
+and `agent/sync-learning.ps1` syncs `learning/` with the private profile repository
+both ways (lessons and history keep both sides' lines; for the profile, what reached
+GitHub first wins). The Claude project's instructions are one line pointing at
+`agent/rules.md`, so they never need pasting again.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
 all images (`temp/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
-(`learning/profile.md`, `learning/lessons.md`, `learning/history.md`; new PCs start
-from `learning/*.start.md`).
+(the `learning/` folder, a checkout of the private profile repository; new profiles start
+from `agent/start/`).
 
 Tooling for preparing artwork for **DTF (direct-to-film) printing**, with the
 alpha channel treated as sacred.

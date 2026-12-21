@@ -16,7 +16,7 @@ ready/
 *.jpeg
 *.webp
 
-# What the agent learns on each PC (starts from learning/*.start.md).
-learning/lessons.md
-learning/history.md
-learning/profile.md
+# What the agent learns (profile, lessons, history): its own private repository,
+# synced by install.bat/update.bat (agent/sync-learning.ps1). Starts from agent/start/.
+learning/
+learning-backup-*/

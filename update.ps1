@@ -1,8 +1,12 @@
-# Get the newest version from GitHub. Never touches .env, settings.json,
-# learning\lessons.md, learning\history.md, library\ or temp\ (all in .gitignore).
+# Get the newest version from GitHub, and sync the profile (learning folder)
+# with its private repository. Never touches .env, settings.json, library\ or
+# temp\ (all in .gitignore).
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
+
+function Ok($text)   { Write-Host "   OK: $text" -ForegroundColor Green }
+function Warn($text) { Write-Host "   !! $text" -ForegroundColor Yellow }
 
 if (-not (Test-Path (Join-Path $Root '.git'))) {
     Write-Host "This folder is not linked to GitHub yet. Run install.bat first." -ForegroundColor Yellow
@@ -11,20 +15,25 @@ if (-not (Test-Path (Join-Path $Root '.git'))) {
 Write-Host "== Getting the newest version" -ForegroundColor Cyan
 $before = git rev-parse HEAD
 git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "!! Update failed (see above). Nothing was changed." -ForegroundColor Yellow
-    exit 1
-}
+$pulled = ($LASTEXITCODE -eq 0)
+if (-not $pulled) { Warn "Update failed (see above). The code was not changed." }
 $after = git rev-parse HEAD
-if ($before -eq $after) { Write-Host "   Already up to date." -ForegroundColor Green; exit 0 }
-git log --oneline "$before..$after"
 
-Write-Host "== Python packages" -ForegroundColor Cyan
-py -3 -m pip install -r requirements.txt --quiet --disable-pip-version-check
-foreach ($n in 'lessons', 'history', 'profile') {
-    $f = Join-Path $Root "learning\$n.md"
-    if (-not (Test-Path $f)) { Copy-Item (Join-Path $Root "learning\$n.start.md") $f }
+if ($before -ne $after) {
+    git log --oneline "$before..$after"
+    Write-Host "== Python packages" -ForegroundColor Cyan
+    py -3 -m pip install -r requirements.txt --quiet --disable-pip-version-check
 }
+
+# Read the sync script only now, so a newly pulled version is the one used.
+Write-Host "== Profile" -ForegroundColor Cyan
+. (Join-Path $Root 'agent\sync-learning.ps1')
+Sync-Learning $Root
+
 Write-Host ""
-Write-Host "   Updated. Close Claude Desktop completely (also from the tray) and open it again" -ForegroundColor Green
-Write-Host "   so the Design Tools pick up the new version."
+if ($before -eq $after) {
+    if ($pulled) { Write-Host "   Code already up to date." -ForegroundColor Green }
+} else {
+    Write-Host "   Updated. Close Claude Desktop completely (also from the tray) and open it again" -ForegroundColor Green
+    Write-Host "   so the Design Tools pick up the new version."
+}

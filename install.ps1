@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 $RepoUrl = 'https://github.com/MendyAr/design-agent.git'
+. (Join-Path $Root 'agent\sync-learning.ps1')
 
 function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
 function Ok($text)   { Write-Host "   OK: $text" -ForegroundColor Green }
@@ -91,15 +92,10 @@ if (Test-Path $settingsFile) {
     Ok "finished designs will go to $ready"
 }
 
-# 5. Temporary folder and learning files (both stay on this PC, never on GitHub)
+# 5. Temporary folder and library (stay on this PC, never on GitHub)
 foreach ($d in 'temp\received', 'library') {
     New-Item -ItemType Directory -Force -Path (Join-Path $Root $d) | Out-Null
 }
-foreach ($n in 'lessons', 'history', 'profile') {
-    $f = Join-Path $Root "learning\$n.md"
-    if (-not (Test-Path $f)) { Copy-Item (Join-Path $Root "learning\$n.start.md") $f }
-}
-Ok "learning files ready (existing ones kept)"
 
 # 6. Git, so update.bat can fetch new versions later
 Step "Updates from GitHub"
@@ -150,12 +146,16 @@ if (-not $git) {
     }
 }
 
-# 7. Self-check
+# 7. Profile (learning folder): its own PRIVATE repository, so update.bat syncs it too
+Step "Profile (private repository)"
+Sync-Learning $Root -Setup
+
+# 8. Self-check
 Step "Check"
 & $py -3 -c "import numpy, PIL, cv2, fal_client, mcp, ddgs, yt_dlp; print('   imports ok')"
 & $py -3 dtf.py fal-status
 
-# 8. Claude Desktop extension
+# 9. Claude Desktop extension
 Step "Claude Desktop extension (Design Tools)"
 Set-Clipboard -Value $Root
 Write-Host "   The folder path is copied to the clipboard:"
@@ -167,6 +167,5 @@ Write-Host "   Status must show Running. Then set every Design Tools tool to 'Al
 Write-Host "   (so the agent can save, change and delete its own files with no questions)."
 Start-Process explorer.exe -ArgumentList (Join-Path $Root 'extension')
 
-Step "Done. Next: agent\SETUP.md step 7 (copy the profile, if you have one), then 8 (extension) and 9 (Claude project)."
-Write-Host "   REMINDER: moving from another PC? Copy its learning\profile.md, lessons.md, history.md and the library folder here now." -ForegroundColor Yellow
+Step "Done. Next: agent\SETUP.md step 7 (library), then 8 (extension) and 9 (Claude project)."
 Write-Host "   No profile yet? Write setup in the Claude project (SETUP.md step 10)." -ForegroundColor Yellow
