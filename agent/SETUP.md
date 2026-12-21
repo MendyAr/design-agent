@@ -67,8 +67,8 @@ Updated 21 Dec 2026.
   tray) and open it again. It never touches the profile, the library, `.env` or `settings.json`.
 - Claude Desktop must stay open on the PC for phone requests to reach it.
 - **Back up** the profile now and then: the same copy as step 3.
-- The agent deletes each request's work files after saving, and anything in
-  `assets\output\work` older than 7 days.
+- Temporary files (everything in `assets`) are deleted by themselves after 7 days.
+  The finished-designs folder and the library are never touched.
 
 ## Only if needed
 

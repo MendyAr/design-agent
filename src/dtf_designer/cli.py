@@ -8,7 +8,9 @@ Subcommands:
   pdf2png PDF [options]    PDF design -> print-ready PNG(s).
   underbase PNG [options]  RGBA PNG -> five white-underbase variants.
   upscale PNG -o OUT      AI upscale (fal, billed) keeping transparency.
-  clean-work [DAYS]        Delete intermediates older than DAYS (default 7) in assets/output/work.
+  clean-work [DAYS]        Delete temporary files older than DAYS (default 7) under assets/
+                           (received pictures, intermediates, previews). finish
+                           also does this after every saved design.
   clean-work --job NAME    Delete one request's folder assets/output/work/NAME.
   finish PNG --name NAME [-o DIR] [--size W_CM H_CM] [--pad 1] [--preview PATH]
                            Final touch: crop to the design with a 1 px margin
@@ -273,6 +275,12 @@ def _main(argv: List[str] | None = None) -> int:
                 print(f"OK  library  ->  design #{e['id']} kept in {lib.library_dir()}")
             except Exception as exc:  # the design itself is saved; the library copy is a bonus
                 print(f"WARNING  library copy failed: {exc}")
+        try:  # temporary files are kept a week, so the user can still ask for changes
+            removed = clean_work()
+            if removed:
+                print(f"OK  clean-work  ->  removed {len(removed)} temporary file(s) older than 7 days")
+        except Exception as exc:
+            print(f"WARNING  clean-work failed: {exc}")
         return 0
 
     if command in REFS_COMMANDS:
@@ -288,7 +296,7 @@ def _main(argv: List[str] | None = None) -> int:
             return 0
         days = float(rest[0]) if rest else 7
         removed = clean_work(days)
-        print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from assets/output/work")
+        print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from assets")
         return 0
 
     if command == "upscale":

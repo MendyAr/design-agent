@@ -374,17 +374,33 @@ def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOI
 # ---------------------------------------------------------------------------
 
 WORK_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "output" / "work"
+ASSETS_DIR = WORK_DIR.parent.parent
+KEEP_DAYS = 7
 
 
-def clean_work(days: float = 7, work_dir: Optional[PathLike] = None,
+def _protected_dirs() -> List[Path]:
+    """Folders that age-cleaning must never touch, even if set inside assets/."""
+    from . import library
+    from .settings import get_setting
+
+    dirs = [library.library_dir()]
+    if get_setting("ready_dir"):
+        dirs.append(Path(get_setting("ready_dir")))
+    dirs.append(DEFAULT_READY_DIR)
+    return [d.resolve() for d in dirs]
+
+
+def clean_work(days: float = KEEP_DAYS, work_dir: Optional[PathLike] = None,
                job: Optional[str] = None) -> List[Path]:
-    """Delete intermediates in assets/output/work: files older than `days`, or,
-    with `job`, the whole assets/output/work/<job>/ folder of one request."""
+    """Delete temporary files: everything under assets/ (pictures received in
+    assets/input, intermediates and previews in assets/output) older than
+    `days`, or, with `job`, the whole assets/output/work/<job>/ folder of one
+    request. The finished-designs folder and the library are never touched."""
     import shutil
     import time
 
-    base = Path(work_dir) if work_dir else WORK_DIR
     if job:
+        base = Path(work_dir) if work_dir else WORK_DIR
         target = (base / job).resolve()
         if target.parent != base.resolve() or not job.strip(" ./\\"):
             raise ValueError(f"clean-work: bad job name {job!r}")
@@ -393,15 +409,24 @@ def clean_work(days: float = 7, work_dir: Optional[PathLike] = None,
         files = [p for p in target.rglob("*") if p.is_file()]
         shutil.rmtree(target)
         return files
+    base = Path(work_dir) if work_dir else ASSETS_DIR
     if not base.is_dir():
         return []
+    protected = _protected_dirs()
+
+    def is_protected(p: Path) -> bool:
+        rp = p.resolve()
+        return any(rp == d or d in rp.parents for d in protected)
+
     cutoff = time.time() - days * 86400
     removed = []
     for p in base.rglob("*"):
-        if p.is_file() and p.stat().st_mtime < cutoff:
+        if p.is_file() and p.stat().st_mtime < cutoff and not is_protected(p):
             p.unlink()
             removed.append(p)
+    keep = {base.resolve(), (base / "input").resolve(), (base / "output").resolve(),
+            (base / "output" / "work").resolve()}
     for d in sorted((d for d in base.rglob("*") if d.is_dir()), reverse=True):
-        if not any(d.iterdir()):
+        if d.resolve() not in keep and not is_protected(d) and not any(d.iterdir()):
             d.rmdir()
     return removed

@@ -94,3 +94,30 @@ def test_clean_work_job_removes_one_request_folder(tmp_path):
     assert len(removed) == 1 and not (tmp_path / "job_a").exists() and (tmp_path / "job_b").exists()
     with pytest.raises(ValueError):
         clean_work(work_dir=tmp_path, job="../job_b")
+
+
+def test_clean_work_covers_all_assets_but_never_ready_or_library(tmp_path, monkeypatch):
+    import time
+    from dtf_designer import workflows, settings, library
+    assets = tmp_path / "assets"
+    ready = assets / "output" / "ready_here"
+    lib = tmp_path / "lib"
+    files = {
+        "input": assets / "input" / "photo.jpg",
+        "work": assets / "output" / "work" / "job" / "step1.png",
+        "loose": assets / "output" / "fal_1.png",
+        "ready": ready / "final.png",
+        "lib": lib / "design" / "final.png",
+    }
+    t = time.time() - 10 * 86400
+    for f in files.values():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+        os.utime(f, (t, t))
+    monkeypatch.setattr(settings, "load_settings",
+                        lambda path=None: {"ready_dir": str(ready), "library_dir": str(lib)})
+    removed = workflows.clean_work(7, assets)
+    assert set(removed) == {files["input"], files["work"], files["loose"]}
+    assert files["ready"].exists() and files["lib"].exists()
+    assert (assets / "input").is_dir() and (assets / "output" / "work").is_dir()
+    assert not (assets / "output" / "work" / "job").exists()

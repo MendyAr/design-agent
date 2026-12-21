@@ -84,7 +84,7 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 1. **Read `learning/profile.md` and `learning/lessons.md`** (who the user is,
    what they liked and disliked before). Apply them, including the profile's
    list of words with a special meaning. Also run `dtf(["clean-work"])` once
-   per chat (deletes leftover intermediates older than 7 days).
+   per chat (deletes temporary files older than 7 days).
 2. **Understand the ask.** Map their words to an intent (table in section 3).
    Several asks in one message = do all of them.
 3. **Get the input.** If they refer to something earlier or familiar ("like
@@ -250,11 +250,19 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   `-o` out. Never put anything else there (no intermediates, no previews),
   and never change or delete finished files there. Tell the user where it is
   in the words the profile gives (e.g. their name for that folder).
-- **Clean up right after saving**: `dtf(["clean-work", "--job", "<job>"])`
-  deletes that request's intermediates. Keep them only while the user may
-  still ask for changes to the same design in this chat; clean before moving
-  on to a different design. Deleting there was approved at setup, so never
-  ask the user about it.
+- **Temporary files live 7 days, then go by themselves.** Everything under
+  `assets/` (pictures received, intermediates, previews, web and video
+  pictures) is deleted once it is older than 7 days: `finish` does it after
+  every saved design and `clean-work` at the start of each chat. Never
+  delete them yourself and never ask the user about it. Within the week,
+  when the user asks to change a design, continue from that request's
+  `assets/output/work/<job>/` instead of starting over.
+- **Before you leave a design, keep what is worth remembering.** If the
+  request used a logo, character, fabric or other reference picture that
+  will help next time (sent by the user, found on the web, cut out of a
+  video), add the clean version to the library (`library add FILE --kind K
+  --name "..." --tags "..."`, section 6). Keep only that: intermediates,
+  test versions and options they didn't pick are left to the 7-day cleanup.
 - **Name**: a few simple words in the profile's language describing the
   picture for a non-technical reader: character/object + main colour or
   action. No English unless it is the profile's language, no numbers, no
