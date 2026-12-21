@@ -21,6 +21,10 @@ than improvising.
    python dtf.py underbase <PNG> [-o DIR] [--cutoff N] [--radius N]
    python dtf.py upscale <PNG> -o OUT
    python dtf.py clean-work [DAYS]
+   python dtf.py web-search "QUERY" [-n 8] [--transparent] [-o DIR]
+   python dtf.py web-get URL -o OUT
+   python dtf.py sheet IMG [IMG ...] -o OUT
+   python dtf.py library add|find|list|show|update|use|remove|import ...
    python dtf.py finish <PNG> --name NAME [-o DIR] [--size W_CM H_CM [--grow-only]] [--dpi 300] [--pad 1] [--preview PATH]
    ```
    Param types: `int`, `float`, `bool` (`true`/`false`; bare `--flag` = true),
@@ -48,6 +52,9 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | trim empty space around it | `run autocrop --padding N` |
 | final touch / finish / crop and name (always the last step for the user) | `finish IN --name "<simple name>" [-o DIR] [--size W_CM H_CM] [--preview P]` — crops to the design with a verified 1 px margin, saves `DIR/<name>.png` (DIR defaults to `ready_dir`), refuses to overwrite; `--size` scales the cropped design to fit W×H cm at 300 DPI (0 = set by the other side; `--grow-only` = only enlarge); output is always tagged 300 DPI. See AGENT.md section 4 for naming. |
 | AI upscale keeping transparency | `upscale IN -o OUT` — fal recraft crisp (~4x, one billed call); edge colours are spread under transparent pixels first, the alpha is resized back (crisp itself drops alpha). |
+| find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `assets/output/work/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
+| show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
+| "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
 | clear old intermediates | `clean-work [DAYS]` — deletes files older than DAYS (default 7) in `assets/output/work` only. |
 | add fog / glow / cloud around a logo (logo cut out) | `run make_fog --spread PX --fade PX [--shape follow\|oval] [--rough 0-1]` (canvas grows), then `halftone --fade_pct 70` for dots, then `pattern_color` for a colourway |
 | fog / glow / smoke → dots, halftone, "white dots instead of fog" | `run halftone --cell N --color #FFFFFF [--shape round\|square\|line\|stipple]` plus ONE fade control: `--fade PX` (dotted band of PX at the outer edge, core solid) · `--fade_pct P` (band = P% of edge→centre; 100 = fade from the centre) · `--hold PX` (solid PX around the cut-out art, then fade to the edge) · none = dot size follows the fog. Cut-out lettering stays crisp. Do it at final print size. |

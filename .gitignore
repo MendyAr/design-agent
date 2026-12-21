@@ -8,6 +8,7 @@ __pycache__/
 
 # Images and work files stay on each computer (designs, tests, previews).
 assets/
+library/
 ready/
 *.png
 *.jpg

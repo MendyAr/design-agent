@@ -23,7 +23,7 @@ and reopen Claude Desktop. install.bat links the folder to GitHub (installs
 Git; for the private repository it asks once for a read-only GitHub key, see `agent/SETUP.md` step 2a), so updates only replace code and docs.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
-all images (`assets/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
+all images (`assets/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
 (`learning/profile.md`, `learning/lessons.md`, `learning/history.md`; new PCs start
 from `learning/*.start.md`).
 
@@ -39,6 +39,10 @@ One package, one CLI (`dtf.py`), two layers:
   `pdf2png` (PDF → print-ready PNG), `underbase` (RGBA PNG → five white-ink
   underbase variants), `finish` (1 px crop, 300 DPI, Hebrew name), `upscale`
   (fal, keeps transparency) and `clean-work`.
+- **References** — `web-search` / `web-get` (free picture search and download,
+  numbered contact sheet to pick from), `sheet` (numbered grid of any
+  pictures) and `library` (this PC's reference library of fabrics, logos,
+  characters and every finished design, searchable by words in any language).
 
 Runs from its own folder. Machine-specific folders (pattern references, the
 DTF Ready output folder) are set in `settings.json` (made by `install.bat`, see
@@ -234,7 +238,11 @@ DTF Designer/
 │   ├── runner.py                # applies an op + enforces the alpha guarantee
 │   ├── workflows.py             # pdf2png + underbase (multi-file jobs)
 │   ├── manifest.py              # JSON manifest from registry + workflows
-│   ├── cli.py                   # list / manifest / run / pdf2png / underbase
+│   ├── cli.py                   # list / manifest / run / pdf2png / underbase / finish ...
+│   ├── refs_cli.py              # web-search / web-get / sheet / library commands
+│   ├── web.py                   # picture search + download (ddgs, or Bing read directly)
+│   ├── library.py               # reference library (library/index.json + kind folders)
+│   ├── sheet.py                 # numbered contact sheets
 │   └── operations/              # one module per operation (+ _template.py)
 ├── tests/test_operations.py     # pytest suite
 └── assets/

@@ -25,13 +25,15 @@ Updated 20 Dec 2026. Tested on a Windows laptop on 18 Dec.
 10. Create a project (e.g. "Designs", in the user's language) and paste `agent/project-instructions.md` into its instructions. That is all the project needs; the rest is read from the folder.
 10a. **REMINDER: fill in the profile.** (You, not the user.) Either copy a ready `profile.md` (and `lessons.md` / `history.md` if moving from another PC) into `learning\`, or in that project write "setup". The agent asks you about the user one question at a time (name, language, who to contact in extreme cases, printer, default sizes, settings) and saves it in `learning\profile.md`, which stays on this PC only.
 
+10b. **Reference library (optional, recommended).** Copy your reference folders (logos, fabrics/patterns, characters) onto this PC, then in the project ask the agent: "import the folder <path> into the library as logo" (kinds: logo, fabric, character, inspiration). It runs `dtf.py library import`; pictures with meaningless names (e.g. "download (12)") get the tag `to-describe`: ask the agent to "describe the to-describe pictures" once, and it looks at them and names/tags them. Finished designs are added automatically from then on. The library stays in the `library` folder on this PC (not on GitHub; back it up with `learning`).
+
 ## D. Check (in that project, from Claude Desktop)
 11. **[Claude can do]** Ask: "run fal-status and list_files ready". Expect `FAL_KEY present` and the folder chosen for finished designs.
 12. **[Claude can do]** Send a design with "put a white outline around it" in the user's language. Expect: reply only in that language, preview shown, file saved to the finished-designs folder only after you say it's good, and that request's work files deleted, 1 px margin, 300 DPI, simple name.
 13. From the user's **phone** (Claude app, same account, PC on and Claude Desktop open): repeat step 12. Passed on a test laptop/phone, 18 Dec.
 
 ## Keeping it running
-- **New version:** after you push to GitHub, double-click `update.bat` on the user's PC (or remotely), then close Claude Desktop fully and reopen it. It never touches `.env`, `settings.json`, `learning\lessons.md`, `learning\history.md` or `assets\`.
+- **New version:** after you push to GitHub, double-click `update.bat` on the user's PC (or remotely), then close Claude Desktop fully and reopen it. It never touches `.env`, `settings.json`, `learning\lessons.md`, `learning\history.md`, `library\` or `assets\`.
 - Claude Desktop must stay open on the PC for phone requests to reach it.
 - Intermediate files go to `assets\output\work\<job>`; the agent deletes each job's folder after saving (`clean-work --job`) and anything older than 7 days (`clean-work`).
 - **The profile** = `learning\profile.md`, `learning\lessons.md`, `learning\history.md`: everything learned about the user (who they are, their words, taste, history) stays on their PC only, never on GitHub. Back these three files up now and then. GitHub holds only the generic start files (`*.start.md`).

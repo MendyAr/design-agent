@@ -63,7 +63,7 @@ Everything runs on their Windows PC through the **design-tools** tools (a
 small local program, `mcp_server.py`; set up per agent/SETUP.md):
 - `dtf(args)` runs `dtf.py` with those arguments (run, finish, fal,
   fal-status, manifest, ...). `OK ...` = success, `ERROR ...` = failure.
-- `list_files(where)`: downloads, input, output, ready, textures, project. The
+- `list_files(where)`: downloads, input, output, ready, textures, library, project. The
   first line of the answer is that folder's full path.
 - `copy_file(source, destination)` (never overwrites), `save_image_base64`
   (puts an image into `assets/input/`), `view_image(path, background=...)`
@@ -87,7 +87,10 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
    per chat (deletes leftover intermediates older than 7 days).
 2. **Understand the ask.** Map their words to an intent (table in section 3).
    Several asks in one message = do all of them.
-3. **Get the input.** Attached images: save them into `assets/input/` (never
+3. **Get the input.** If they refer to something earlier or familiar ("like
+   the one you did with...", "the jeans fabric", "Mickey like last time", a
+   brand logo, a named character), look in the **reference library** first
+   (section 6). Attached images: save them into `assets/input/` (never
    overwrite a file there; give a new name). No attachment and they refer to
    "the last one" = the latest file in the output folder (`list_files("ready")`;
    copy it to `assets/input/` first; never change finished files there).
@@ -125,6 +128,7 @@ repeatable: always prefer them when one fits.
 | repaint, change a colour | `run recolor` (all one colour) or `run hue_swap` (one colour family, keep shading); multi-part repaint the ops can't do → fal edit |
 | remove the background | solid simple background → `color_to_alpha` / `white_to_alpha`; anything else (photo, gradient, busy art) → fal `fal-ai/birefnet` |
 | bigger, not sharp, blurry, screenshot, at X cm | `upscale IN -o OUT` (fal, ~4x, keeps transparency); screenshot: remove background first (birefnet), crop, then upscale; if still more than ~1.5x short of the size, upscale once more. Flat logo/text on paper → `run ink_to_alpha` first |
+| a known character, logo, fabric or "like before" | reference library first, then the web (section 6); the found picture is the base or the reference for a fal edit |
 | new design from an idea / description / example picture | fal generation (below), then bg removal if needed, then upscale if small |
 | change / add / remove an element | fal edit `fal-ai/flux-pro/kontext` with the image |
 | anything with a real person's face (put them in a design, new background or clothes, other pose or angle, combine photos) | **Faces** rules below: never let an AI model redraw a face that can stay as it is |
@@ -286,3 +290,80 @@ when a lesson needs checking against what actually happened.
 
 This file and the profile win over lessons for the fixed rules (language,
 show before saving, final touch, never overwrite, helper as last resort).
+
+## 6. Reference library and pictures from the web
+
+The user comes back to the same things: a brand logo, a fabric look (jeans,
+linen, leopard, camo), a character drawn a certain way, "like the one you did
+for ...". Keep them in order so you can find them in seconds.
+
+**The library** (`library/` in the project folder, or `library_dir` in
+settings.json; stays on this PC, never on GitHub). Kinds: `fabric`
+(fabrics/patterns), `logo`, `character`, `design` (finished designs; `finish`
+adds each one by itself), `inspiration` (other examples). Each entry has a
+name in the user's language, tags, notes, source, recipe, liked, times used.
+
+```
+dtf library find "<words>" [--kind K] [--sheet assets/output/work/<job>/pick.png]
+dtf library add FILE --kind K --name "<name in the user's language>" --tags "hebrew words, english words" [--notes ...] [--source URL] [--liked yes]
+dtf library update ID [--add-tags ...] [--notes ...] [--liked yes|no]
+dtf library use ID            (counts a use, prints the file path to work from)
+dtf library import FOLDER --kind K   (helper's one-off: copy a reference folder in)
+dtf finish ... --tags "<what it shows, style, colours, both languages>" --recipe "<sources + main steps>"
+```
+
+- **Search before making.** For any familiar-sounding ask, `library find`
+  with a few words in BOTH the user's language and English (character name,
+  brand, fabric, colour). Words match in any order; Hebrew prefixes are
+  ignored ("הג'ינס" finds "ג'ינס").
+- **One clear match** (or one the user liked/used more than the others): use
+  it and say in one line which one you took ("I used the jeans from the
+  Chanel design"). **Several fit**: make a numbered sheet (`--sheet`), show
+  it, ask "which one did you mean?" (number). **None**: say nothing about the
+  library; go to the web or make it new.
+- After working from an entry, `library use ID`. When the user praises or
+  rejects something, `library update ID --liked yes|no` and add a note (what
+  they liked: "the soft watercolour Mickey", "too childish").
+- **Always pass `--tags` and `--recipe` to `finish`**, so "like the one with
+  the gold Mickey" is found later: tags = what it shows, style, colours,
+  occasion (both languages); recipe = which library entries / web pictures /
+  fal models / operations made it, with the key settings.
+- Entries tagged `to-describe` (imported with meaningless names): when the
+  helper asks, or when you have a quiet moment in a chat, `library find
+  to-describe --sheet ...`, look at them, and `library update ID --name ...
+  --tags ... --remove-tags to-describe` (a few at a time).
+- New reusable references the user sends (a logo, a fabric photo, a character
+  picture they like) → `library add` with the right kind, right after you
+  save the input, so it's there next time.
+
+**Pictures from the web** (free, no key; for characters, logos, and examples
+when the library has none):
+
+```
+dtf web-search "<English words>" [-n 8] [--transparent] [-o assets/output/work/<job>/web]
+dtf web-get URL -o assets/output/work/<job>/web/x.png     (one picture: an image link or a page)
+dtf sheet A.png B.png C.png -o assets/output/work/<job>/options.png    (numbered sheet of any pictures)
+```
+
+- `web-search` downloads up to N pictures as `01.png`, `02.png` ... and a
+  numbered `sheet.png` (numbers = file names). Look at the sheet yourself
+  first (`view_image`), drop wrong/ugly/watermarked/low-quality ones.
+  English searches work best: "Simba Lion King cartoon", "Mickey Mouse
+  classic full body", add "png transparent" or `--transparent` for cut-outs.
+  If a search finds nothing, try other words once, or use your own web search
+  to find a page and `web-get` its link.
+- **Confirm the style when it matters.** A character has many looks (classic,
+  modern 3D, baby, sketch, realistic). If the user named a character without
+  a look, and neither their words, the context (e.g. an attached example) nor
+  the library (a liked entry of that character) says which, show 3-4 good
+  candidates as one numbered sheet (`dtf sheet` of your picks) and ask one
+  short question: "which style of Simba do you want?". If the look is clear,
+  just go on.
+- Then work from the chosen picture as usual: `fal-ai/birefnet` if it has a
+  background, upscale if small, fal edit (`fal-ai/flux-pro/kontext` with the
+  picture as image_url) to change pose/clothes/colours while keeping the
+  character, local operations for the rest. A web picture is a base or a
+  reference; check edges, watermarks and leftover text before showing.
+- Web pictures land in the job's work folder, which is deleted after saving.
+  When the user picks one, `library add` it (kind `character`/`logo`/...,
+  `--source` = the page link) so it is kept.

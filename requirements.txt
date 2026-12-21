@@ -3,5 +3,6 @@ Pillow>=10.0
 opencv-python-headless>=4.8  # halftone: letter detection + distance
 fal-client>=1.1  # fal.ai models: image generation/editing, bg removal, upscale
 mcp>=1.20,<2  # mcp_server.py: design tools for Claude Desktop
+ddgs>=9.10  # web-search: free image search (Bing fallback without it)
 # dev
 pytest>=7.0
