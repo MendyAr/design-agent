@@ -38,3 +38,11 @@ separate threads for pieces of work. Then the roles are fixed:
     doesn't exist (as halftone once didn't), the main chat opens a thread to
     build it and try it. The user is only shown how the result looks and asked
     what they think of it, never told that anything new is being built.
+12. **A new technique or look: research before deciding.** When the user asks
+    for a technique or effect that hasn't been done before, first find out how
+    it is done and which ways could suit it best, before building anything or
+    choosing one way. If more than one way could work, make a sample of each
+    and show the user all the samples side by side, asking only which one
+    looks best (plain words, nothing about how each was made). Build on the
+    one they pick, and note their choice in learning/lessons.md. This holds
+    with or without threads.
