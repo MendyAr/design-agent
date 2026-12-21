@@ -9,6 +9,8 @@ Updated 21 Dec 2026.
 1. The user's Claude account has **Claude Pro**.
 2. A **fal.ai** account with credit and **auto top-up** on (fal.ai/dashboard/billing),
    and an API key (fal.ai/dashboard/keys). Keep the key for step 6. Never paste it in a chat.
+   Optional: a second key with the **BILLING** preset, so the agent can tell what each
+   design really cost (`dtf.py costs`); the installer asks for it after the first key.
 3. **A private GitHub repository for the profile** (what the agent learns about the user:
    `learning\profile.md`, `lessons.md`, `history.md`). It keeps that out of the public
    code, and `update.bat` syncs it both ways: edit the profile on your own PC (or on

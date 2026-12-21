@@ -64,6 +64,20 @@ if ($hasKey) {
         Warn "no key yet: put it after FAL_KEY= in $envFile"
     }
 }
+# Optional second key (BILLING preset) so `dtf.py costs` can read real charges.
+$hasBilling = (Test-Path $envFile) -and ((Get-Content $envFile -Raw) -match 'FAL_BILLING_KEY=\S+')
+if ($hasBilling) {
+    Ok ".env already has a billing key (kept as is)"
+} else {
+    Write-Host "   Optional: paste a fal key made with the BILLING preset (shows what each design really cost)."
+    Write-Host "   Leave empty to skip; costs are then estimates only."
+    $secureB = Read-Host "   fal billing key" -AsSecureString
+    $bkey = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureB))
+    if ($bkey.Trim()) {
+        Add-Content -Path $envFile -Value ("FAL_BILLING_KEY=" + $bkey.Trim()) -Encoding ASCII
+        Ok "billing key saved in .env"
+    }
+}
 
 # 4. settings.json: where finished designs go (chosen here, once)
 Step "Folder for finished designs"
