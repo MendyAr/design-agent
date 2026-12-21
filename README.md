@@ -45,7 +45,9 @@ One package, one CLI (`dtf.py`), two layers:
 - **Workflows** — multi-file jobs built on the operations:
   `pdf2png` (PDF → print-ready PNG), `underbase` (RGBA PNG → five white-ink
   underbase variants), `finish` (1 px crop, 300 DPI, Hebrew name), `upscale`
-  (fal, keeps transparency) and `clean-work`.
+  (fal, keeps transparency) `clean-work` (deletes, shrinks and
+  compresses temporary files by fixed rules) and `rebuild` (makes a cleaned-up
+  file again).
 - **References** — `web-search` / `web-get` (free picture search and download,
   numbered contact sheet to pick from), `sheet` (numbered grid of any
   pictures) and `library` (this PC's reference library of fabrics, logos,
@@ -251,6 +253,7 @@ DTF Designer/
 │   ├── refs_cli.py              # web-search / web-get / sheet / library commands
 │   ├── web.py                   # picture search + download (ddgs, or Bing read directly)
 │   ├── library.py               # reference library (library/index.json + kind folders)
+│   ├── storage.py               # what stays in temp/ and the library, and how small
 │   ├── sheet.py                 # numbered contact sheets
 │   └── operations/              # one module per operation (+ _template.py)
 ├── tests/test_operations.py     # pytest suite

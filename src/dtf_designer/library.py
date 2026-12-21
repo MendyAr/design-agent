@@ -24,6 +24,7 @@ import shutil
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
+from . import storage
 from .settings import ROOT, get_setting
 
 KINDS = ("fabric", "logo", "character", "design", "inspiration")
@@ -75,8 +76,13 @@ def _today() -> str:
 
 def add(file, kind: str, name: str, tags=None, notes: str = "", source: str = "",
         recipe: str = "", liked: Optional[bool] = None, base: Optional[Path] = None,
-        move: bool = False) -> Dict:
-    """Copy `file` into library/<kind>/<name>.<ext> (never overwrites) and index it."""
+        move: bool = False, final=None, before_dots=None) -> Dict:
+    """Copy `file` into library/<kind>/<name>.<ext> (never overwrites) and index it.
+
+    `final` = the full-size file is safe there (a finished design), so the
+    library keeps only a small lossless copy to work from. `before_dots` = the
+    picture before its halftone step, kept beside it: dots don't survive
+    shrinking."""
     if kind not in KINDS:
         raise ValueError(f"library: kind must be one of {', '.join(KINDS)}")
     src = Path(file)
@@ -85,12 +91,16 @@ def add(file, kind: str, name: str, tags=None, notes: str = "", source: str = ""
     base = base or library_dir()
     folder = base / kind
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / f"{_safe(name)}{src.suffix.lower()}"
+    ext = ".webp" if final else src.suffix.lower()
+    target = folder / f"{_safe(name)}{ext}"
     k = 2
     while target.exists():
-        target = folder / f"{_safe(name)} {k}{src.suffix.lower()}"
+        target = folder / f"{_safe(name)} {k}{ext}"
         k += 1
-    (shutil.move if move else shutil.copy2)(str(src), str(target))
+    if final:
+        storage.write_compact(src, target, storage.MAX_SIDE)
+    else:
+        (shutil.move if move else shutil.copy2)(str(src), str(target))
     entries = load(base)
     entry = {
         "id": max((e["id"] for e in entries), default=0) + 1,
@@ -106,6 +116,12 @@ def add(file, kind: str, name: str, tags=None, notes: str = "", source: str = ""
         "used": 0,
         "last_used": None,
     }
+    if final:
+        entry["final"] = str(final)
+    if before_dots:
+        plain = storage.write_compact(before_dots, target.with_name(f"{target.stem} (before dots).webp"),
+                                      storage.MAX_SIDE)
+        entry["before_dots"] = plain.relative_to(base).as_posix()
     entries.append(entry)
     save(entries, base)
     return entry
@@ -160,9 +176,9 @@ def remove(entry_id: int, base: Optional[Path] = None) -> Dict:
     if len(keep) == len(entries):
         raise KeyError(f"library: no entry {entry_id}")
     gone = next(e for e in entries if e["id"] == int(entry_id))
-    p = path_of(gone, base)
-    if p.is_file():
-        p.unlink()
+    for f in (gone["file"], gone.get("before_dots")):
+        if f and (base / f).is_file():
+            (base / f).unlink()
     save(keep, base)
     return gone
 
@@ -215,6 +231,45 @@ def find(query: str = "", kind: Optional[str] = None, n: int = 12,
     return [e for _, e in scored[:n]]
 
 
+def compact_designs(base: Optional[Path] = None) -> tuple:
+    """Shrink full-size copies of finished designs (made before the library kept
+    small ones). Only when the full-size file itself is still where it was saved.
+    Returns (files, bytes saved)."""
+    from PIL import Image
+    from .settings import ready_dir
+
+    base = base or library_dir()
+    entries, n, saved = load(base), 0, 0
+    old_files = []
+    for e in entries:
+        src = base / e["file"]
+        if e["kind"] != "design" or src.suffix.lower() != ".png" or not src.is_file():
+            continue
+        final = Path(e.get("final") or ready_dir() / src.name)
+        target = src.with_suffix(".webp")
+        if not final.is_file() or target.exists():
+            continue
+        try:
+            with Image.open(src) as a, Image.open(final) as b:
+                if a.size != b.size:
+                    continue
+            storage.write_compact(src, target, storage.MAX_SIDE)
+        except (OSError, ValueError, RuntimeError):
+            continue
+        e["file"], e["final"] = target.relative_to(base).as_posix(), str(final)
+        old_files.append(src)
+        n += 1
+        saved += src.stat().st_size - target.stat().st_size
+    if n:
+        save(entries, base)  # the index first, so it never points at a deleted file
+        for f in old_files:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    return n, saved
+
+
 def import_folder(folder, kind: str, tags=None, base: Optional[Path] = None) -> List[Dict]:
     """Copy every picture in `folder` (not sub-folders) into the library.
     The file name becomes the entry name; generic names get the tag "to-describe"."""
@@ -249,4 +304,6 @@ def describe(entry: Dict) -> str:
     if entry.get("recipe"):
         bits.append("recipe: " + entry["recipe"])
     bits.append("file: " + str(path_of(entry)))
+    if entry.get("before_dots"):
+        bits.append("before the dots: " + str(library_dir() / entry["before_dots"]))
     return "  |  ".join(bits)

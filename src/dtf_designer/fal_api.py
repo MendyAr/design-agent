@@ -118,15 +118,17 @@ def run_model(endpoint: str, arguments: Dict, files: Optional[Dict[str, str]] = 
     request folder). `track`, if given, receives the ledger line.
     """
     from . import costs
+    from .storage import as_png, resolve_input
 
     fal_client = _require_client()
     args = dict(arguments)
     for name, path in (files or {}).items():
-        if not Path(path).is_file():
+        if not resolve_input(path).is_file():
             raise FileNotFoundError(path)
     lists: Dict[str, list] = {}
     for name, path in (files or {}).items():
-        url = fal_client.upload_file(path)
+        with as_png(path) as send:
+            url = fal_client.upload_file(str(send))
         base, idx = split_list_name(name)
         if idx is None:
             args[name] = url

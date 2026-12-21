@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SETTINGS_FILE = ROOT / "settings.json"
 
 # Folder layout (inside the project folder unless settings.json says otherwise):
-#   temp/            everything temporary; files older than KEEP_DAYS are deleted
+#   temp/            everything temporary; files older than KEEP_DAYS are deleted,
+#                    idle jobs are tidied and compressed (storage.py)
 #   temp/received/   pictures the user sends
 #   temp/<job>/      one request's intermediates, previews, web and video pictures
 #   library/         references and finished designs to remember (never cleaned)
