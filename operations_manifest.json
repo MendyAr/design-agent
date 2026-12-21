@@ -1639,6 +1639,48 @@
       ]
     },
     {
+      "name": "costs",
+      "summary": "What fal calls cost: a free price estimate before every billed call and the real charge from fal billing afterwards (`costs sync`), summed per finished design, request, day, month or model. Ledger: learning/costs.jsonl on this PC.",
+      "usage": "python dtf.py costs [-h] [--by {design,job,day,month,model}] [--since SINCE] [--until UNTIL] [--json] [{summary,sync,list}]",
+      "options": [
+        {
+          "flags": [
+            "action"
+          ],
+          "help": null,
+          "default": "summary"
+        },
+        {
+          "flags": [
+            "--by"
+          ],
+          "help": null,
+          "default": "design"
+        },
+        {
+          "flags": [
+            "--since"
+          ],
+          "help": "YYYY-MM-DD (inclusive)",
+          "default": ""
+        },
+        {
+          "flags": [
+            "--until"
+          ],
+          "help": "YYYY-MM-DD (inclusive)",
+          "default": ""
+        },
+        {
+          "flags": [
+            "--json"
+          ],
+          "help": "machine-readable output",
+          "default": false
+        }
+      ]
+    },
+    {
       "name": "library",
       "summary": "Reference library on this PC (fabric, logo, character, design, inspiration): add, find by words in any language (with --sheet for a numbered picture), update, use, import.",
       "usage": "python dtf.py library [-h] {add,find,list,show,update,use,remove,import} ...",

@@ -161,6 +161,13 @@ repeatable: always prefer them when one fits.
   and operating_resolution 2048x2048 for detailed art) unless already
   transparent; `alpha_harden` if edges are soft; upscale when the design is
   too small for its print size (section 4).
+- Every billed call is logged with a price estimate (the `COST` line) in
+  `learning/costs.jsonl`; `finish` links the design to its request folder.
+  Always pass `-o temp/<job>` so calls are counted to the right design. When
+  the user or the family member asks what designs cost, run
+  `dtf(["costs", "--by", "design"])` (or `--by month`, `--since YYYY-MM-DD`)
+  and answer with the amounts in plain words; say which are still estimates.
+  Never bring up costs with the user unprompted.
 - If `dtf.py fal-status` says the key is absent, or a call says out of credit,
   use local methods if possible; otherwise the last-resort helper line. Never
   ask the user for keys or settings.

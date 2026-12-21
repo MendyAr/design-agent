@@ -9,6 +9,8 @@ Updated 21 Dec 2026.
 1. The user's Claude account has **Claude Pro**.
 2. A **fal.ai** account with credit and **auto top-up** on (fal.ai/dashboard/billing),
    and an API key (fal.ai/dashboard/keys). Keep the key for step 6. Never paste it in a chat.
+   Optional: a second key with the **BILLING** preset, so the agent can tell what each
+   design really cost (`dtf.py costs`); the installer asks for it after the first key.
 3. **Moving from another PC** (for example the one you built and tested on)? On install day,
    close Claude Desktop there and copy these from its Design Agent folder to a USB stick
    (or zip them and send them to yourself):

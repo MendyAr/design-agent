@@ -74,6 +74,8 @@ fal.ai through `fal-client` (in `requirements.txt`).
 1. Create a key at https://fal.ai/dashboard/keys (API scope).
 2. Copy `.env.example` to `.env` in this folder and put the key after `FAL_KEY=`.
    `.env` stays on this computer only (it is in `.gitignore`).
+   Optional: a second key with the **BILLING** preset after `FAL_BILLING_KEY=`, so
+   `py dtf.py costs` shows the real charge of each call, not only the estimate.
 3. `py dtf.py fal-status` should say `FAL_KEY present` (no call is made).
 
 Call a model: `py dtf.py fal <endpoint> [--file image_url=IN.png] [--prompt "..."] [-o DIR]`.

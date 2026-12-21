@@ -57,3 +57,11 @@ def test_split_list_name_for_several_reference_pictures():
     assert fal_api.split_list_name("image_urls.2") == ("image_urls", 2)
     assert fal_api.split_list_name("image_url") == ("image_url", None)
     assert fal_api.split_list_name("a.b") == ("a.b", None)
+
+
+def test_load_env_skips_empty_values(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("FAL_BILLING_KEY=\nFAL_BILLING_KEY=real\n", encoding="utf-8")
+    monkeypatch.delenv("FAL_BILLING_KEY", raising=False)
+    fal_api.load_env(env)
+    assert os.environ["FAL_BILLING_KEY"] == "real"

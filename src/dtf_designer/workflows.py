@@ -343,7 +343,8 @@ def bleed_colors(arr: np.ndarray, alpha_threshold: int = 128, steps: int = 64) -
     return out
 
 
-def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOINT) -> Path:
+def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOINT,
+               track: Optional[dict] = None) -> Path:
     """Upscale with fal (one billed call) and put the transparency back.
 
     The upscaler returns RGB only, so the source alpha is resized to the new
@@ -356,7 +357,9 @@ def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOI
     with tempfile.TemporaryDirectory() as tmp:
         send = Path(tmp) / "in.png"
         save_rgba(bleed_colors(src) if has_alpha else src, send)
-        result = fal_api.run_model(endpoint, {}, {"image_url": str(send)})
+        from . import costs
+        result = fal_api.run_model(endpoint, {}, {"image_url": str(send)},
+                                   job=costs.job_of(output), track=track)
         files = fal_api.download_results(result, tmp, "up")
         if not files:
             raise RuntimeError(f"upscale: no image in the result of {endpoint}")
