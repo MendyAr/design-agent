@@ -59,6 +59,21 @@ def test_estimate_reads_account_price(ledger, monkeypatch):
     assert seen["body"] == {"items": [{"endpoint_id": "fal-ai/x", "input": {"prompt": "heart"}}]}
 
 
+def test_estimate_tolerates_null_fields(ledger, monkeypatch):
+    """fal may send per_request: null (seen with flux-pro/kontext) or a plain-text error."""
+    import httpx
+
+    def post(*a, **k):
+        return _Resp({"items": [{"cost_total": None, "cost_subtotal": "0.04",
+                                 "per_request": None, "error": "no price for this input"}]})
+
+    monkeypatch.setattr(httpx, "post", post)
+    est = costs.estimate("fal-ai/flux-pro/kontext", {"prompt": "x"})
+    assert est["estimate_usd"] == 0.04
+    assert est["estimate_confidence"] == "unknown"
+    assert est["estimate_error"] == "no price for this input"
+
+
 def test_estimate_failure_never_raises(ledger, monkeypatch):
     import httpx
 
