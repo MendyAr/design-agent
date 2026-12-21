@@ -426,7 +426,9 @@ dtf video "<link>" -o temp/<job>/video [-n 8]
    design itself has green.
 4. Pick the closer of the two (letters, faces, details vs the frame), then
    `run green_to_alpha --threshold 35 --despill_reach 8`, check on black
-   and white for green leftovers, `upscale`, and continue as usual (show,
+   and white for green leftovers. Splash dots or a teal edge left? `run
+   remove_specks --green_fringe true` (raise `--min_pct` to clean more).
+   Then `upscale`, and continue as usual (show,
    then final touch). One name per design (e.g. "front"/"back" in the user's
    words).
 5. Tell the user plainly that it is a redraw from a video, so small details

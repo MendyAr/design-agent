@@ -32,6 +32,7 @@ from . import (  # noqa: F401  (imported for their registration side effects)
     recolor,
     recolor_except_largest,
     recolor_shape,
+    remove_specks,
     replace_centre_art,
     scale_main,
     sharpen,

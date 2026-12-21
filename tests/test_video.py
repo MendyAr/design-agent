@@ -90,3 +90,23 @@ def test_crop_rejects_bad_box():
     arr = np.zeros((10, 10, 4), np.uint8)
     with pytest.raises(ValueError):
         get("crop").fn(arr, left=60, right=40)
+
+
+def test_remove_specks_drops_small_pieces():
+    arr = np.zeros((200, 200, 4), np.uint8)
+    arr[50:150, 50:150] = (60, 100, 255, 255)   # main shape
+    arr[10:14, 10:14] = (60, 100, 255, 255)     # small dot
+    out = get("remove_specks").fn(arr, min_pct=2, grow=2)
+    assert out[12, 12, 3] == 0
+    assert out[100, 100, 3] == 255
+
+
+def test_remove_specks_green_fringe_detaches_and_recolours():
+    arr = np.zeros((200, 200, 4), np.uint8)
+    arr[50:150, 50:150] = (60, 100, 255, 255)
+    arr[95:105, 150:170] = (70, 170, 180, 255)  # teal bridge to a dot
+    arr[95:105, 170:176] = (60, 100, 255, 255)  # dot only touching through the bridge
+    out = get("remove_specks").fn(arr, min_pct=2, grow=4, green_fringe=True)
+    assert out[100, 174, 3] == 0                 # dot gone
+    assert out[100, 152, 3] == 255               # fringe right at the edge kept
+    assert tuple(out[100, 152, :3]) == (60, 100, 255)  # and recoloured

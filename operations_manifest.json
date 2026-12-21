@@ -966,6 +966,34 @@
       ]
     },
     {
+      "name": "remove_specks",
+      "summary": "Remove small loose pieces (dots, drips, crumbs) smaller than a % of the biggest piece; optionally also cut and recolour a green/teal fringe left by a green background.",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "min_pct",
+          "type": "float",
+          "help": "Drop pieces smaller than this % of the biggest piece.",
+          "default": 2.0,
+          "required": false
+        },
+        {
+          "name": "grow",
+          "type": "int",
+          "help": "Px of soft edge kept around the kept pieces.",
+          "default": 8,
+          "required": false
+        },
+        {
+          "name": "green_fringe",
+          "type": "bool",
+          "help": "Treat greenish/teal edge pixels as fringe: they don't hold pieces together and are recoloured from the nearest art.",
+          "default": false,
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "replace_centre_art",
       "summary": "Replace the centre artwork (between two side blocks) with another image, scaled to fit the old bounding box; side blocks untouched.",
       "preserves_alpha": false,
