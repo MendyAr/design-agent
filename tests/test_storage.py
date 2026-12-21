@@ -215,3 +215,12 @@ def test_models_get_a_png_even_from_a_compressed_file(pc):
     storage.tidy()
     with storage.as_png(p) as send:
         assert Image.open(send).format == "PNG"
+
+
+def test_project_inside_the_finished_folder_is_still_tidied(pc):
+    settings.load_settings()["ready_dir"] = str(pc)
+    job = pc / "temp" / "job"
+    upscale(art(job / "ai.png"), job / "up.png")
+    age(job, 3)
+    storage.tidy()
+    assert names(job) == ["ai.webp"]
