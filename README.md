@@ -2,7 +2,7 @@
 
 A phone-first design agent for DTF printing, for people who are not technical:
 they describe what they want (in their own language, from the Claude app) and
-the agent makes a print-ready transparent PNG in the folder chosen at setup (e.g. Downloads, or `ready/` inside this folder).
+the agent makes a print-ready transparent PNG in the folder chosen at setup (default Downloads).
 The agent's playbook is `AGENT.md`, setup steps are `agent/SETUP.md`, what it
 learns about its user is in `learning/` (kept on their PC only).
 The toolkit below does the image work.
@@ -13,7 +13,7 @@ The toolkit below does the image work.
    (e.g. `C:\Users\<name>\Projects\Design Agent`), or `git clone` it there.
 2. Double-click **`install.bat`**. It installs Python if missing, the packages,
    asks for the fal key (saved only in `.env`, never uploaded), writes
-   `settings.json` (asks where finished designs go: Downloads, the project's `ready` folder, or any path), and opens the
+   `settings.json` (asks where finished designs go: Downloads by default, the project's `ready` folder, or any path), and opens the
    extension folder with the folder path on the clipboard.
 3. Finish the rest in `agent/SETUP.md` (copy a profile from another PC if you have
    one, the extension, the Claude project, or the setup interview that writes
@@ -24,7 +24,7 @@ and reopen Claude Desktop. install.bat links the folder to GitHub (installs
 Git; the repository is public, so no key is needed), so updates only replace code and docs.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
-all images (`assets/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
+all images (`temp/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
 (`learning/profile.md`, `learning/lessons.md`, `learning/history.md`; new PCs start
 from `learning/*.start.md`).
 
@@ -85,9 +85,9 @@ calls and saving to Downloads fail there. `mcp_server.py` is a small tool
 program that Claude Desktop starts on Windows itself. Tools:
 
 - `dtf(args)`: runs `dtf.py` with these arguments (run, finish, fal, fal-status, manifest, ...)
-- `list_files(where)`: images in downloads / input / output / ready / textures
-- `copy_file(source, destination)`: e.g. Downloads -> assets/input, never overwrites
-- `save_image_base64(data, file_name)`: saves image bytes into assets/input
+- `list_files(where)`: images in downloads / received / temp / ready / textures
+- `copy_file(source, destination)`: e.g. Downloads -> temp/received, never overwrites
+- `save_image_base64(data, file_name)`: saves image bytes into temp/received
 - `view_image(path)`: preview of a result (transparency on a checkerboard)
 - `read_text(path)` / `write_text(path, content, mode)`: .md/.txt/.json in this folder; `append` anywhere, `replace` only under learning/
 
@@ -182,7 +182,7 @@ the DPI embedded.
 
 | Option | Meaning |
 |---|---|
-| `-o, --outdir` | Output folder. Default `assets/output`. |
+| `-o, --outdir` | Output folder. Default `temp`. |
 | `--dpi N` | Output DPI. Default 300. |
 | `--print-size W H` | Fit artwork inside a W×H cm canvas, proportions preserved. |
 | `--transparent` | Also write a tight-cropped PNG with an alpha background. |
@@ -208,7 +208,7 @@ white, so dropping any drawn pixel with `min(R,G,B) > 225` removes it cleanly.
 
 | Option | Meaning |
 |---|---|
-| `-o, --outdir` | Output folder. Default `assets/output`. |
+| `-o, --outdir` | Output folder. Default `temp`. |
 | `--cutoff N` | Alpha threshold (1..254) for *partial*. Default 128. |
 | `--radius N` | Neighbourhood radius for *surrounded*. Default 2 (5×5 = 24 px); 1 loosens it. |
 
@@ -218,10 +218,10 @@ dark background.
 ## Full pipeline
 
 ```
-py dtf.py pdf2png "assets\input\פיזור לאחורי.pdf" ^
+py dtf.py pdf2png "temp\received\פיזור לאחורי.pdf" ^
     --print-size 15 12 --dpi 300 --strip-white --transparent --pad 5
 
-py dtf.py underbase "assets\output\פיזור_לאחורי_transparent.png"
+py dtf.py underbase "temp\פיזור_לאחורי_transparent.png"
 ```
 
 ## Project layout
@@ -246,9 +246,10 @@ DTF Designer/
 │   ├── sheet.py                 # numbered contact sheets
 │   └── operations/              # one module per operation (+ _template.py)
 ├── tests/test_operations.py     # pytest suite
-└── assets/
-    ├── input/                   # source artwork (PDF or PNG)
-    └── output/                  # everything generated
+├── library/                     # references + finished designs (this PC only)
+└── temp/                        # temporary, deleted after 30 days (this PC only)
+    ├── received/                # pictures the user sends
+    └── <job>/                   # one request's steps
 ```
 
 ## Adding an operation

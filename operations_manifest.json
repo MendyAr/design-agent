@@ -1356,7 +1356,7 @@
             "--outdir"
           ],
           "help": "output folder",
-          "default": "assets/output"
+          "default": "temp"
         },
         {
           "flags": [
@@ -1413,7 +1413,7 @@
             "--outdir"
           ],
           "help": "output folder",
-          "default": "assets/output"
+          "default": "temp"
         },
         {
           "flags": [
@@ -1590,7 +1590,7 @@
             "-o",
             "--outdir"
           ],
-          "help": "Folder for the pictures (default assets/output/work/web/<query>)",
+          "help": "Folder for the pictures (default temp/web/<query>)",
           "default": null
         },
         {

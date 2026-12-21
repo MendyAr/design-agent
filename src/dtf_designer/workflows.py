@@ -94,7 +94,7 @@ def _resize(arr: np.ndarray, size: Tuple[int, int]) -> np.ndarray:
 
 def pdf_to_png(
     pdf: PathLike,
-    outdir: PathLike = "assets/output",
+    outdir: PathLike = "temp",
     dpi: int = 300,
     print_size: Optional[Tuple[float, float]] = None,
     transparent: bool = False,
@@ -197,7 +197,7 @@ def underbase_variants(arr: np.ndarray, cutoff: int = 128, radius: int = 2) -> d
 
 def underbase_set(
     image: PathLike,
-    outdir: PathLike = "assets/output",
+    outdir: PathLike = "temp",
     cutoff: int = 128,
     radius: int = 2,
     log=print,
@@ -247,8 +247,7 @@ def measure_margins(arr: np.ndarray, alpha_threshold: int = 10) -> Tuple[int, in
 
 
 # Finished designs go to settings.json "ready_dir" (chosen at setup); without
-# it, to a dedicated folder inside the project.
-DEFAULT_READY_DIR = Path(__file__).resolve().parent.parent.parent / "ready"
+# it, to the user's Downloads folder (settings.ready_dir()).
 
 
 def finish(
@@ -273,10 +272,10 @@ def finish(
     the caller picks a different name. The margins are measured again after
     saving.
     """
-    from .settings import get_setting
+    from .settings import ready_dir
 
-    target_dir = Path(outdir or get_setting("ready_dir") or DEFAULT_READY_DIR)
-    if not outdir and not get_setting("ready_dir"):
+    target_dir = Path(outdir) if outdir else ready_dir()
+    if not outdir:
         target_dir.mkdir(parents=True, exist_ok=True)
     if not target_dir.is_dir():
         raise FileNotFoundError(f"finish: output folder not found: {target_dir}")
@@ -373,45 +372,38 @@ def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOI
 # Housekeeping: intermediates folder
 # ---------------------------------------------------------------------------
 
-WORK_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "output" / "work"
-ASSETS_DIR = WORK_DIR.parent.parent
-KEEP_DAYS = 7
-
-
 def _protected_dirs() -> List[Path]:
-    """Folders that age-cleaning must never touch, even if set inside assets/."""
+    """Folders that age-cleaning must never touch, even if set inside temp/."""
     from . import library
-    from .settings import get_setting
+    from .settings import ready_dir
 
-    dirs = [library.library_dir()]
-    if get_setting("ready_dir"):
-        dirs.append(Path(get_setting("ready_dir")))
-    dirs.append(DEFAULT_READY_DIR)
-    return [d.resolve() for d in dirs]
+    return [library.library_dir().resolve(), ready_dir().resolve()]
 
 
-def clean_work(days: float = KEEP_DAYS, work_dir: Optional[PathLike] = None,
+def clean_work(days: Optional[float] = None, work_dir: Optional[PathLike] = None,
                job: Optional[str] = None) -> List[Path]:
-    """Delete temporary files: everything under assets/ (pictures received in
-    assets/input, intermediates and previews in assets/output) older than
-    `days`, or, with `job`, the whole assets/output/work/<job>/ folder of one
-    request. The finished-designs folder and the library are never touched."""
+    """Delete temporary files: everything under temp/ (pictures received in
+    temp/received, each request's temp/<job>/) older than `days` (default
+    KEEP_DAYS = 30), or, with `job`, the whole temp/<job>/ folder now. The
+    older layout's assets/ folder is cleaned by age too. The finished-designs
+    folder and the library are never touched."""
     import shutil
     import time
+    from .settings import KEEP_DAYS, LEGACY_ASSETS_DIR, TEMP_DIR
 
     if job:
-        base = Path(work_dir) if work_dir else WORK_DIR
+        base = Path(work_dir) if work_dir else TEMP_DIR
         target = (base / job).resolve()
-        if target.parent != base.resolve() or not job.strip(" ./\\"):
+        if (target.parent != base.resolve() or not job.strip(" ./\\")
+                or target.name == "received"):
             raise ValueError(f"clean-work: bad job name {job!r}")
         if not target.is_dir():
             return []
         files = [p for p in target.rglob("*") if p.is_file()]
         shutil.rmtree(target)
         return files
-    base = Path(work_dir) if work_dir else ASSETS_DIR
-    if not base.is_dir():
-        return []
+    days = KEEP_DAYS if days is None else days
+    bases = [Path(work_dir)] if work_dir else [TEMP_DIR, LEGACY_ASSETS_DIR]
     protected = _protected_dirs()
 
     def is_protected(p: Path) -> bool:
@@ -420,13 +412,15 @@ def clean_work(days: float = KEEP_DAYS, work_dir: Optional[PathLike] = None,
 
     cutoff = time.time() - days * 86400
     removed = []
-    for p in base.rglob("*"):
-        if p.is_file() and p.stat().st_mtime < cutoff and not is_protected(p):
-            p.unlink()
-            removed.append(p)
-    keep = {base.resolve(), (base / "input").resolve(), (base / "output").resolve(),
-            (base / "output" / "work").resolve()}
-    for d in sorted((d for d in base.rglob("*") if d.is_dir()), reverse=True):
-        if d.resolve() not in keep and not is_protected(d) and not any(d.iterdir()):
-            d.rmdir()
+    for base in bases:
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*"):
+            if p.is_file() and p.stat().st_mtime < cutoff and not is_protected(p):
+                p.unlink()
+                removed.append(p)
+        keep = {base.resolve(), (base / "received").resolve()}
+        for d in sorted((d for d in base.rglob("*") if d.is_dir()), reverse=True):
+            if d.resolve() not in keep and not is_protected(d) and not any(d.iterdir()):
+                d.rmdir()
     return removed

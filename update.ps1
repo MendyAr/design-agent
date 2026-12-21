@@ -1,5 +1,5 @@
 # Get the newest version from GitHub. Never touches .env, settings.json,
-# learning\lessons.md, learning\history.md or assets\ (all in .gitignore).
+# learning\lessons.md, learning\history.md, library\ or temp\ (all in .gitignore).
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
