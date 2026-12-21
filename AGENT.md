@@ -195,6 +195,15 @@ Every AI model redraws a face a little, and people notice at once. In order:
 5. Cartoon / caricature of a real person: same order; say so in the prompt
    ("same person, recognisable, as a cartoon") and show the user before
    going on; they judge the likeness.
+6. **A real person with a known character** (child with Simba, Mickey...):
+   pass the person's photo first and a character picture second (web search
+   or library). Use `openai/gpt-image-2/edit`: Nano Banana 3 refuses Disney
+   characters even without the name, and FLUX.2 refuses prompts that name
+   them. Never name the character in the prompt: say "the cartoon lion cub
+   from image 2". GPT Image 2 has no transparent background: ask for a plain
+   white one, then birefnet. Tested Dec 2026 (child + Simba, sitting and
+   hugging): GPT Image 2 face match 0.83 with a clean Simba; FLUX.2 0.44
+   (0.85 after the face swap) but its Simba came out deformed.
 Seedream (`fal-ai/bytedance/seedream/v5/lite/edit`, cheap) keeps the face
 well but ignores pose requests: fine for "same person, other clothes or
 background" when cutting out isn't enough.
