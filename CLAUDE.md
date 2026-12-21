@@ -53,12 +53,12 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | trim empty space around it | `run autocrop --padding N` |
 | final touch / finish / crop and name (always the last step for the user) | `finish IN --name "<simple name>" [-o DIR] [--size W_CM H_CM] [--preview P]` — crops to the design with a verified 1 px margin, saves `DIR/<name>.png` (DIR defaults to `ready_dir`), refuses to overwrite; `--size` scales the cropped design to fit W×H cm at 300 DPI (0 = set by the other side; `--grow-only` = only enlarge); output is always tagged 300 DPI. See AGENT.md section 4 for naming. |
 | AI upscale keeping transparency | `upscale IN -o OUT` — fal recraft crisp (~4x, one billed call); edge colours are spread under transparent pixels first, the alpha is resized back (crisp itself drops alpha). |
-| find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `assets/output/work/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
+| find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `temp/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
 | design from a video / "the shirt in this TikTok" | `video LINK -o DIR [-n 8]` — downloads the video (yt-dlp: TikTok, Instagram, YouTube, Facebook …; or a local video file) and saves the N sharpest frames spread over it as 01.png… + numbered `sheet.png` with times. Then `run crop` the design, fal kontext flat redraw on green, `green_to_alpha`, `upscale` (AGENT.md section 7). |
 | cut a rectangle out of a photo / frame | `run crop --left L --top T --right R --bottom B` (percent of width/height) |
 | show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
 | "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
-| clear old intermediates | `clean-work [DAYS]` — deletes files older than DAYS (default 7) in `assets/output/work` only. |
+| clear old temporary files | `clean-work [DAYS]` — deletes files older than DAYS (default 30) anywhere under `temp/` (never the finished-designs folder or the library); `finish` runs it after every saved design. `clean-work --job NAME` deletes one request folder now. |
 | add fog / glow / cloud around a logo (logo cut out) | `run make_fog --spread PX --fade PX [--shape follow\|oval] [--rough 0-1]` (canvas grows), then `halftone --fade_pct 70` for dots, then `pattern_color` for a colourway |
 | fog / glow / smoke → dots, halftone, "white dots instead of fog" | `run halftone --cell N --color #FFFFFF [--shape round\|square\|line\|stipple]` plus ONE fade control: `--fade PX` (dotted band of PX at the outer edge, core solid) · `--fade_pct P` (band = P% of edge→centre; 100 = fade from the centre) · `--hold PX` (solid PX around the cut-out art, then fade to the edge) · none = dot size follows the fog. Cut-out lettering stays crisp. Do it at final print size. |
 | stripes are wavy / not straight / not parallel | `run straighten_stripes` (light stripes on dark; coloured art on top is kept) |
@@ -92,7 +92,7 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
   `image_urls` as a list in that order.
 - Every call is billed. Do not re-run a call whose result is unclear; check
   first. "out of credit" means the account needs credit.
-- Result files are saved to `-o DIR` (default `assets/output`) as
+- Result files are saved to `-o DIR` (default `temp`) as
   `<name>_<n>.<ext>`; check them before handing over.
 
 ## Guarantees
@@ -111,8 +111,10 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
   in `settings.json` next to `dtf.py`. Never write a laptop path anywhere else;
   on another computer only that file changes.
 
-- Source art lives in `assets/input/`, results go to `assets/output/`
-  (workflows default there). Never overwrite the input; when chaining, write each
+- Folders: `temp/received/` = pictures the user sends, `temp/<job>/` = one
+  request's steps (workflows default to `temp/`); everything in `temp/` is
+  deleted after 30 days. `library/` = references and finished designs to keep.
+  Finished designs go to `ready_dir` (default Downloads). Never overwrite the input; when chaining, write each
   step to a new file so intermediates can be inspected.
 - White-on-transparent output looks blank on a white background — say so when
   handing it over.

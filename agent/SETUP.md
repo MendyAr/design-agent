@@ -27,9 +27,9 @@ Updated 21 Dec 2026.
 6. On GitHub, **Code > Download ZIP**. Unzip it to `C:\Users\<user>\Projects\Design Agent`.
    Double-click **`install.bat`** there. It installs everything and asks three things:
    - **fal key**: paste it.
-   - **Where finished designs go**: `1` = Downloads, Enter = a `ready` folder in the
+   - **Where finished designs go**: Enter = Downloads, `2` = a `ready` folder in the
      Design Agent folder, or paste a folder. If you copied a profile, pick the folder
-     it names (for example Downloads = `1`).
+     it names.
    - **GitHub key**: just press Enter.
 
    At the end it copies the folder path and opens the `extension` folder.
@@ -67,15 +67,15 @@ Updated 21 Dec 2026.
   tray) and open it again. It never touches the profile, the library, `.env` or `settings.json`.
 - Claude Desktop must stay open on the PC for phone requests to reach it.
 - **Back up** the profile now and then: the same copy as step 3.
-- The agent deletes each request's work files after saving, and anything in
-  `assets\output\work` older than 7 days.
+- Temporary files (everything in `temp`) are deleted by themselves after 30 days.
+  The finished-designs folder and the library are never touched.
 
 ## Only if needed
 
 - **install.bat failed:** install Python from python.org (tick "Add to PATH"), run
   `py -m pip install -r requirements.txt`, copy `.env.example` to `.env` and put the key
   after `FAL_KEY=`, copy `settings.example.json` to `settings.json` and set `ready_dir`
-  (leave it out for the `ready` folder).
+  (leave it out for Downloads).
 - **No drag-and-drop on the Extensions page** (older Claude Desktop): Extensions >
   Advanced settings > Extension Developer > "Install Extension…".
 - **More reference pictures later:** copy the folder to the PC and ask the agent

@@ -63,10 +63,10 @@ Everything runs on their Windows PC through the **design-tools** tools (a
 small local program, `mcp_server.py`; set up per agent/SETUP.md):
 - `dtf(args)` runs `dtf.py` with those arguments (run, finish, fal,
   fal-status, manifest, ...). `OK ...` = success, `ERROR ...` = failure.
-- `list_files(where)`: downloads, input, output, ready, textures, library, project. The
+- `list_files(where)`: downloads, received, temp, ready, textures, library, project. The
   first line of the answer is that folder's full path.
 - `copy_file(source, destination)` (never overwrites), `save_image_base64`
-  (puts an image into `assets/input/`), `view_image(path, background=...)`
+  (puts an image into `temp/received/`), `view_image(path, background=...)`
   (lets you SEE a result; use it to check every step).
 - `read_text(path)` reads this file, CLAUDE.md and `learning/*`;
   `write_text(path, content, mode="append"|"replace")` writes notes
@@ -84,21 +84,21 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 1. **Read `learning/profile.md` and `learning/lessons.md`** (who the user is,
    what they liked and disliked before). Apply them, including the profile's
    list of words with a special meaning. Also run `dtf(["clean-work"])` once
-   per chat (deletes leftover intermediates older than 7 days).
+   per chat (deletes temporary files older than 30 days).
 2. **Understand the ask.** Map their words to an intent (table in section 3).
    Several asks in one message = do all of them.
 3. **Get the input.** If they refer to something earlier or familiar ("like
    the one you did with...", "the jeans fabric", "Mickey like last time", a
    brand logo, a named character), look in the **reference library** first
-   (section 6). Attached images: save them into `assets/input/` (never
+   (section 6). Attached images: save them into `temp/received/` (never
    overwrite a file there; give a new name). No attachment and they refer to
    "the last one" = the latest file in the output folder (`list_files("ready")`;
-   copy it to `assets/input/` first; never change finished files there).
+   copy it to `temp/received/` first; never change finished files there).
 4. **Choose the method** (section 3): local `dtf.py` operations first; fal
    only for what no local operation can do.
 5. **Make it.** Give the request a short English job name (e.g.
    `mickey_hat_1219`) and write every intermediate step to
-   `assets/output/work/<job>/`, a new file per step with a clear name (never
+   `temp/<job>/`, a new file per step with a clear name (never
    in the output folder).
 6. **Check it yourself before showing it**: `view_image` on a contrasting
    background (black for light art, white for dark art, checker for both).
@@ -245,16 +245,27 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   checks it. Another margin only if asked.
 - Output is always a transparent PNG.
 - `<output folder>` = where finished designs go, chosen at setup
-  (`ready_dir` in settings.json; if not set, the project's `ready` folder).
+  (`ready_dir` in settings.json; if not set, the user's Downloads).
   Take its full path from the first line of `list_files("ready")`, or leave
   `-o` out. Never put anything else there (no intermediates, no previews),
   and never change or delete finished files there. Tell the user where it is
   in the words the profile gives (e.g. their name for that folder).
-- **Clean up right after saving**: `dtf(["clean-work", "--job", "<job>"])`
-  deletes that request's intermediates. Keep them only while the user may
-  still ask for changes to the same design in this chat; clean before moving
-  on to a different design. Deleting there was approved at setup, so never
-  ask the user about it.
+- **Folders.** `temp/` holds everything temporary: `temp/received/` (pictures
+  the user sends) and `temp/<job>/` (one request's steps, previews, web and
+  video pictures). `library/` keeps what is worth remembering (references
+  and finished designs). Finished designs go only to the output folder.
+- **Temporary files live 30 days, then go by themselves.** Everything under
+  `temp/` is deleted once it is older than 30 days: `finish` does it after
+  every saved design and `clean-work` at the start of each chat. Never
+  delete them yourself and never ask the user about it. Within those 30 days,
+  when the user asks to change a design, continue from that request's
+  `temp/<job>/` instead of starting over.
+- **Before you leave a design, keep what is worth remembering.** If the
+  request used a logo, character, fabric or other reference picture that
+  will help next time (sent by the user, found on the web, cut out of a
+  video), add the clean version to the library (`library add FILE --kind K
+  --name "..." --tags "..."`, section 6). Keep only that: intermediates,
+  test versions and options they didn't pick are left to the 30-day cleanup.
 - **Name**: a few simple words in the profile's language describing the
   picture for a non-technical reader: character/object + main colour or
   action. No English unless it is the profile's language, no numbers, no
@@ -305,7 +316,7 @@ adds each one by itself), `inspiration` (other examples). Each entry has a
 name in the user's language, tags, notes, source, recipe, liked, times used.
 
 ```
-dtf library find "<words>" [--kind K] [--sheet assets/output/work/<job>/pick.png]
+dtf library find "<words>" [--kind K] [--sheet temp/<job>/pick.png]
 dtf library add FILE --kind K --name "<name in the user's language>" --tags "hebrew words, english words" [--notes ...] [--source URL] [--liked yes]
 dtf library update ID [--add-tags ...] [--notes ...] [--liked yes|no]
 dtf library use ID            (counts a use, prints the file path to work from)
@@ -341,9 +352,9 @@ dtf finish ... --tags "<what it shows, style, colours, both languages>" --recipe
 when the library has none):
 
 ```
-dtf web-search "<English words>" [-n 8] [--transparent] [-o assets/output/work/<job>/web]
-dtf web-get URL -o assets/output/work/<job>/web/x.png     (one picture: an image link or a page)
-dtf sheet A.png B.png C.png -o assets/output/work/<job>/options.png    (numbered sheet of any pictures)
+dtf web-search "<English words>" [-n 8] [--transparent] [-o temp/<job>/web]
+dtf web-get URL -o temp/<job>/web/x.png     (one picture: an image link or a page)
+dtf sheet A.png B.png C.png -o temp/<job>/options.png    (numbered sheet of any pictures)
 ```
 
 - `web-search` downloads up to N pictures as `01.png`, `02.png` ... and a
@@ -375,7 +386,7 @@ The user sends a link to a video (or says "the shirt in this video") and
 wants the design(s) on the clothes, as print-ready files.
 
 ```
-dtf video "<link>" -o assets/output/work/<job>/video [-n 8]
+dtf video "<link>" -o temp/<job>/video [-n 8]
 ```
 
 1. `video` downloads the video (free, no account) and saves its sharpest

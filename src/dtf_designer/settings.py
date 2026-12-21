@@ -11,6 +11,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 SETTINGS_FILE = ROOT / "settings.json"
 
+# Folder layout (inside the project folder unless settings.json says otherwise):
+#   temp/            everything temporary; files older than KEEP_DAYS are deleted
+#   temp/received/   pictures the user sends
+#   temp/<job>/      one request's intermediates, previews, web and video pictures
+#   library/         references and finished designs to remember (never cleaned)
+#   finished designs ready_dir from settings.json, else the user's Downloads
+TEMP_DIR = ROOT / "temp"
+RECEIVED_DIR = TEMP_DIR / "received"
+LEGACY_ASSETS_DIR = ROOT / "assets"  # older layout; still cleaned by age
+KEEP_DAYS = 30
+
 
 def load_settings(path: Path | None = None) -> dict:
     p = Path(path) if path else SETTINGS_FILE
@@ -21,6 +32,17 @@ def load_settings(path: Path | None = None) -> dict:
 
 def get_setting(key: str, default=None):
     return load_settings().get(key, default)
+
+
+def downloads_dir() -> Path:
+    d = get_setting("downloads_dir")
+    return Path(d) if d else Path.home() / "Downloads"
+
+
+def ready_dir() -> Path:
+    """Where finished designs go: ready_dir from settings.json, else Downloads."""
+    d = get_setting("ready_dir")
+    return Path(d) if d else downloads_dir()
 
 
 def resolve_texture(name: str) -> str:

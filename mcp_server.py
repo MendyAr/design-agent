@@ -23,7 +23,8 @@ from mcp.server.fastmcp import FastMCP, Image
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from dtf_designer.settings import load_settings  # noqa: E402
+from dtf_designer.settings import (  # noqa: E402
+    RECEIVED_DIR, TEMP_DIR, downloads_dir, load_settings, ready_dir)
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".pdf"}
 
@@ -40,15 +41,16 @@ mcp = FastMCP(
 
 def _folders() -> dict:
     s = load_settings()
-    downloads = s.get("downloads_dir") or str(Path.home() / "Downloads")
     f = {
-        "downloads": Path(downloads),
-        "input": ROOT / "assets" / "input",
-        "output": ROOT / "assets" / "output",
+        "downloads": downloads_dir(),
+        "received": RECEIVED_DIR,  # pictures the user sends
+        "temp": TEMP_DIR,          # each request's work: temp/<job>/
         "project": ROOT,
     }
-    # Finished designs: chosen at setup, else the project's own ready folder.
-    f["ready"] = Path(s["ready_dir"]) if s.get("ready_dir") else ROOT / "ready"
+    # Older names, so old notes keep working.
+    f["input"], f["output"] = f["received"], f["temp"]
+    # Finished designs: chosen at setup, else Downloads.
+    f["ready"] = ready_dir()
     if s.get("textures_dir"):
         f["textures"] = Path(s["textures_dir"])
     f["library"] = Path(s["library_dir"]) if s.get("library_dir") else ROOT / "library"
@@ -85,9 +87,9 @@ def dtf(args: List[str]) -> str:
     """Run dtf.py with these arguments in the project folder and return its output.
 
     Examples: ["manifest"], ["fal-status"],
-    ["run", "outline", "-i", "assets/input/a.png", "-o", "assets/output/a_outline.png", "--width", "20"],
-    ["fal", "fal-ai/flux/schnell", "--prompt", "...", "-o", "assets/output/x", "--name", "x"],
-    ["finish", "assets/output/a.png", "--name", "<simple name>", "-o", "<ready folder>"].
+    ["run", "outline", "-i", "temp/received/a.png", "-o", "temp/<job>/a_outline.png", "--width", "20"],
+    ["fal", "fal-ai/flux/schnell", "--prompt", "...", "-o", "temp/<job>", "--name", "x"],
+    ["finish", "temp/<job>/a.png", "--name", "<simple name>", "-o", "<ready folder>"].
     Success lines start with OK; failures with ERROR.
     """
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
@@ -103,7 +105,7 @@ def dtf(args: List[str]) -> str:
 @mcp.tool()
 def list_files(where: str = "downloads", pattern: str = "*", newest_first: bool = True,
                limit: int = 30) -> str:
-    """List image files in a folder: downloads, input, output, ready, textures, library or project.
+    """List image files in a folder: downloads, received, temp, ready, textures, library or project.
 
     Also accepts a sub-folder path inside one of those. Shows size and modified time.
     """
@@ -126,7 +128,7 @@ def list_files(where: str = "downloads", pattern: str = "*", newest_first: bool 
 
 @mcp.tool()
 def copy_file(source: str, destination: str) -> str:
-    """Copy a file between the allowed folders (e.g. Downloads -> assets/input).
+    """Copy a file between the allowed folders (e.g. Downloads -> temp/received).
 
     Never overwrites: adds _2, _3 ... to the name if the target exists. If destination
     is a folder, the file keeps its name.
@@ -145,10 +147,10 @@ def copy_file(source: str, destination: str) -> str:
 
 @mcp.tool()
 def save_image_base64(data: str, file_name: str) -> str:
-    """Save base64 image bytes (e.g. a chat attachment) into assets/input. Never overwrites."""
+    """Save base64 image bytes (e.g. a chat attachment) into temp/received. Never overwrites."""
     raw = base64.b64decode(data.split(",", 1)[-1])
     name = Path(file_name).name or "attachment.png"
-    dst = _folders()["input"] / name
+    dst = _folders()["received"] / name
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst = _unique(dst)
     dst.write_bytes(raw)

@@ -8,8 +8,10 @@ Subcommands:
   pdf2png PDF [options]    PDF design -> print-ready PNG(s).
   underbase PNG [options]  RGBA PNG -> five white-underbase variants.
   upscale PNG -o OUT      AI upscale (fal, billed) keeping transparency.
-  clean-work [DAYS]        Delete intermediates older than DAYS (default 7) in assets/output/work.
-  clean-work --job NAME    Delete one request's folder assets/output/work/NAME.
+  clean-work [DAYS]        Delete temporary files older than DAYS (default 30) under temp/
+                           (received pictures, each request's work). finish
+                           also does this after every saved design.
+  clean-work --job NAME    Delete one request's folder temp/NAME now.
   finish PNG --name NAME [-o DIR] [--size W_CM H_CM] [--pad 1] [--preview PATH]
                            Final touch: crop to the design with a 1 px margin
                            and save as DIR/NAME.png (DIR defaults to ready_dir
@@ -53,7 +55,7 @@ def _pdf2png_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dtf.py pdf2png",
                                 description="Convert a PDF design to print-ready PNG(s).")
     p.add_argument("pdf", help="source PDF")
-    p.add_argument("-o", "--outdir", default="assets/output", help="output folder")
+    p.add_argument("-o", "--outdir", default="temp", help="output folder")
     p.add_argument("--dpi", type=int, default=300, help="output DPI (default 300)")
     p.add_argument("--print-size", nargs=2, type=float, metavar=("W", "H"),
                    help="fit artwork inside a W x H cm canvas, e.g. --print-size 15 12")
@@ -70,7 +72,7 @@ def _underbase_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dtf.py underbase",
                                 description="Write the five white-underbase variants of an RGBA PNG.")
     p.add_argument("image", help="source RGBA PNG")
-    p.add_argument("-o", "--outdir", default="assets/output", help="output folder")
+    p.add_argument("-o", "--outdir", default="temp", help="output folder")
     p.add_argument("--cutoff", type=int, default=128,
                    help="alpha threshold for the 'partial' variant (1-254)")
     p.add_argument("--radius", type=int, default=2,
@@ -184,7 +186,7 @@ def _parse_fal_args(argv: List[str]):
     endpoint, rest = argv[0], argv[1:]
     args: Dict[str, object] = {}
     files: Dict[str, str] = {}
-    outdir, stem = "assets/output", "fal"
+    outdir, stem = "temp", "fal"
     i = 0
     while i < len(rest):
         tok = rest[i]
@@ -273,6 +275,12 @@ def _main(argv: List[str] | None = None) -> int:
                 print(f"OK  library  ->  design #{e['id']} kept in {lib.library_dir()}")
             except Exception as exc:  # the design itself is saved; the library copy is a bonus
                 print(f"WARNING  library copy failed: {exc}")
+        try:  # temporary files are kept a week, so the user can still ask for changes
+            removed = clean_work()
+            if removed:
+                print(f"OK  clean-work  ->  removed {len(removed)} temporary file(s) older than 30 days")
+        except Exception as exc:
+            print(f"WARNING  clean-work failed: {exc}")
         return 0
 
     if command in REFS_COMMANDS:
@@ -284,11 +292,12 @@ def _main(argv: List[str] | None = None) -> int:
             if len(rest) < 2:
                 raise ValueError("clean-work --job needs a job folder name")
             removed = clean_work(job=rest[1])
-            print(f"OK  clean-work  ->  removed assets/output/work/{rest[1]} ({len(removed)} file(s))")
+            print(f"OK  clean-work  ->  removed temp/{rest[1]} ({len(removed)} file(s))")
             return 0
-        days = float(rest[0]) if rest else 7
+        from .settings import KEEP_DAYS
+        days = float(rest[0]) if rest else KEEP_DAYS
         removed = clean_work(days)
-        print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from assets/output/work")
+        print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from temp")
         return 0
 
     if command == "upscale":

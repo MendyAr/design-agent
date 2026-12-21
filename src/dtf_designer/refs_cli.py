@@ -17,7 +17,7 @@ def web_search_parser() -> argparse.ArgumentParser:
     p.add_argument("--transparent", action="store_true", help="Prefer pictures with a transparent background")
     p.add_argument("--min-side", type=int, default=400, help="Skip pictures smaller than this (px)")
     p.add_argument("-o", "--outdir", default=None,
-                   help="Folder for the pictures (default assets/output/work/web/<query>)")
+                   help="Folder for the pictures (default temp/web/<query>)")
     p.add_argument("--engine", choices=["ddgs", "bing"], default=None,
                    help="Use only this search engine (default: the first that works)")
     return p
@@ -127,7 +127,7 @@ def refs_main(command: str, argv: List[str]) -> int:
     if command == "web-search":
         from .web import slug, web_search
         a = web_search_parser().parse_args(argv)
-        outdir = a.outdir or f"assets/output/work/web/{slug(a.query)}"
+        outdir = a.outdir or f"temp/web/{slug(a.query)}"
         info = web_search(a.query, outdir, n=a.n, transparent=a.transparent, min_side=a.min_side,
                           engine=a.engine)
         for c in info["candidates"]:

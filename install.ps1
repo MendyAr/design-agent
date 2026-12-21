@@ -81,9 +81,9 @@ if (Test-Path $settingsFile) {
     Write-Host "     1 = this PC's Downloads folder ($downloads)"
     Write-Host "     2 = a 'ready' folder inside this Design Agent folder ($projectReady)"
     Write-Host "     or paste any other folder path."
-    $answer = (Read-Host "   Choice [2]").Trim().Trim('"')
-    if ($answer -eq '1') { $ready = $downloads }
-    elseif ($answer -eq '' -or $answer -eq '2') { $ready = $projectReady }
+    $answer = (Read-Host "   Choice [1]").Trim().Trim('"')
+    if ($answer -eq '' -or $answer -eq '1') { $ready = $downloads }
+    elseif ($answer -eq '2') { $ready = $projectReady }
     else { $ready = $answer }
     New-Item -ItemType Directory -Force -Path $ready | Out-Null
     $json = [ordered]@{ ready_dir = $ready; downloads_dir = $downloads } | ConvertTo-Json
@@ -91,8 +91,8 @@ if (Test-Path $settingsFile) {
     Ok "finished designs will go to $ready"
 }
 
-# 5. Work folders and learning files (both stay on this PC, never on GitHub)
-foreach ($d in 'assets\input', 'assets\output\work') {
+# 5. Temporary folder and learning files (both stay on this PC, never on GitHub)
+foreach ($d in 'temp\received', 'library') {
     New-Item -ItemType Directory -Force -Path (Join-Path $Root $d) | Out-Null
 }
 foreach ($n in 'lessons', 'history', 'profile') {
@@ -141,7 +141,7 @@ if (-not $git) {
     if ($token) { git config credential.helper '' }
     git fetch -q origin main
     if ($LASTEXITCODE -eq 0) {
-        # Files in .gitignore (.env, settings.json, learning, assets) are not touched.
+        # Files in .gitignore (.env, settings.json, learning, library, temp) are not touched.
         git checkout -q -f -B main --track origin/main
         Ok "linked; run update.bat to get new versions"
     } else {

@@ -94,3 +94,44 @@ def test_clean_work_job_removes_one_request_folder(tmp_path):
     assert len(removed) == 1 and not (tmp_path / "job_a").exists() and (tmp_path / "job_b").exists()
     with pytest.raises(ValueError):
         clean_work(work_dir=tmp_path, job="../job_b")
+
+
+def test_clean_work_covers_all_temp_but_never_ready_or_library(tmp_path, monkeypatch):
+    import time
+    from dtf_designer import workflows, settings
+    temp = tmp_path / "temp"
+    ready = temp / "ready_here"
+    lib = tmp_path / "lib"
+    old = time.time() - 31 * 86400
+    files = {
+        "received": temp / "received" / "photo.jpg",
+        "work": temp / "job" / "step1.png",
+        "loose": temp / "fal_1.png",
+        "ready": ready / "final.png",
+        "lib": lib / "design" / "final.png",
+        "recent": temp / "job2" / "new.png",
+    }
+    for k, f in files.items():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+        if k != "recent":
+            os.utime(f, (old, old))
+    monkeypatch.setattr(settings, "load_settings",
+                        lambda path=None: {"ready_dir": str(ready), "library_dir": str(lib)})
+    removed = workflows.clean_work(work_dir=temp)  # default 30 days
+    assert set(removed) == {files["received"], files["work"], files["loose"]}
+    assert files["ready"].exists() and files["lib"].exists() and files["recent"].exists()
+    assert (temp / "received").is_dir() and not (temp / "job").exists()
+
+
+def test_clean_work_job_cannot_remove_received(tmp_path):
+    from dtf_designer.workflows import clean_work
+    (tmp_path / "received").mkdir()
+    with pytest.raises(ValueError):
+        clean_work(work_dir=tmp_path, job="received")
+
+
+def test_ready_dir_defaults_to_downloads(monkeypatch, tmp_path):
+    from dtf_designer import settings
+    monkeypatch.setattr(settings, "load_settings", lambda path=None: {"downloads_dir": str(tmp_path)})
+    assert settings.ready_dir() == tmp_path
