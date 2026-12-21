@@ -10,17 +10,18 @@ The toolkit below does the image work.
 ## Install on a new PC (Windows)
 
 1. On GitHub: **Code > Download ZIP**, unzip to a dedicated folder
-   (e.g. `C:\Users\<name>\Design Agent`), or `git clone` it there.
+   (e.g. `C:\Users\<name>\Projects\Design Agent`), or `git clone` it there.
 2. Double-click **`install.bat`**. It installs Python if missing, the packages,
    asks for the fal key (saved only in `.env`, never uploaded), writes
    `settings.json` (asks where finished designs go: Downloads, the project's `ready` folder, or any path), and opens the
    extension folder with the folder path on the clipboard.
-3. Finish the Claude parts in `agent/SETUP.md` (extension, project instructions,
-   setup interview that writes `learning/profile.md`).
+3. Finish the rest in `agent/SETUP.md` (copy a profile from another PC if you have
+   one, the extension, the Claude project, or the setup interview that writes
+   `learning/profile.md`).
 
 **New version:** push to GitHub, then on the user's PC double-click **`update.bat`**
 and reopen Claude Desktop. install.bat links the folder to GitHub (installs
-Git; for the private repository it asks once for a read-only GitHub key, see `agent/SETUP.md` step 2a), so updates only replace code and docs.
+Git; the repository is public, so no key is needed), so updates only replace code and docs.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
 all images (`assets/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
