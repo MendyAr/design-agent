@@ -11,6 +11,12 @@ Subcommands:
   clean-work [DAYS]        Delete temporary files older than DAYS (default 30) under temp/
                            (received pictures, each request's work). finish
                            also does this after every saved design.
+                           It also tidies jobs untouched for 2 days: print-size
+                           files that can be made again, videos, previews ... go,
+                           the rest is compressed without loss (storage.py).
+  clean-work --now [NAME]  Tidy now, without waiting 2 days (all jobs, or one).
+  rebuild FILE             Make a file that was cleaned up again from its noted
+                           steps (an upscale among them is one billed call).
   clean-work --job NAME    Delete one request's folder temp/NAME now.
   finish PNG --name NAME [-o DIR] [--size W_CM H_CM] [--pad 1] [--preview PATH]
                            Final touch: crop to the design with a 1 px margin
@@ -50,8 +56,9 @@ from . import operations  # noqa: F401  (registers all built-in operations)
 from .manifest import manifest_json
 from .registry import all_operations, get
 from .runner import coerce_params, run_operation
+from .settings import resolve_texture
 from .workflows import ai_upscale, clean_work, finish, pdf_to_png, underbase_set
-from . import fal_api
+from . import fal_api, storage
 from .refs_cli import REFS_COMMANDS, library_parser, refs_main, video_parser, web_search_parser
 
 
@@ -315,6 +322,11 @@ def _main(argv: List[str] | None = None) -> int:
         get(op_name)  # validates the name early with a helpful error
         params = coerce_params(op_name, raw)
         out = run_operation(op_name, input_path, output_path, **params)
+        used = [p for p in (storage.resolve_input(resolve_texture(v)) for v in params.values()
+                            if isinstance(v, str) and v and not v.startswith("#")) if p.is_file()]
+        storage.note(op_name, out, [input_path, *used], **params)
+        if op_name == "crop":
+            storage.after_crop(input_path)
         print(f"OK  {op_name}  ->  {out}")
         return 0
     if command == "pdf2png":
@@ -349,14 +361,21 @@ def _main(argv: List[str] | None = None) -> int:
             from . import library as lib
             try:
                 e = lib.add(out, "design", out.stem, tags=a.tags, recipe=a.recipe,
-                            source=f"made from {a.image}", liked=True)
+                            source=f"made from {a.image}", liked=True, final=out,
+                            before_dots=storage.before_dots(a.image))
                 print(f"OK  library  ->  design #{e['id']} kept in {lib.library_dir()}")
             except Exception as exc:  # the design itself is saved; the library copy is a bonus
                 print(f"WARNING  library copy failed: {exc}")
-        try:  # temporary files are kept a week, so the user can still ask for changes
+        if a.preview:
+            storage.note("preview", a.preview, [a.image])
+        try:  # what is worth keeping for a later change stays, see storage.py
+            storage.after_finish(a.image)
             removed = clean_work()
             if removed:
                 print(f"OK  clean-work  ->  removed {len(removed)} temporary file(s) older than 30 days")
+            stats = storage.tidy()
+            if stats["saved"]:
+                print(f"OK  clean-work  ->  {storage.report(stats)}")
         except Exception as exc:
             print(f"WARNING  clean-work failed: {exc}")
         return 0
@@ -373,15 +392,29 @@ def _main(argv: List[str] | None = None) -> int:
             print(f"OK  clean-work  ->  removed temp/{rest[1]} ({len(removed)} file(s))")
             return 0
         from .settings import KEEP_DAYS
+        if rest[:1] == ["--now"]:
+            stats = storage.tidy(now=True, job=rest[1] if len(rest) > 1 else "")
+            print(f"OK  clean-work  ->  {storage.report(stats)}")
+            return 0
         days = float(rest[0]) if rest else KEEP_DAYS
         removed = clean_work(days)
         print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from temp")
+        print(f"OK  clean-work  ->  {storage.report(storage.tidy())}")
+        return 0
+
+    if command == "rebuild":
+        if len(argv) != 2:
+            raise ValueError("rebuild: use  rebuild temp/<job>/FILE.png")
+        for line in storage.rebuild(argv[1]):
+            print(f"OK  {line}")
+        print(f"OK  rebuild  ->  {argv[1]}")
         return 0
 
     if command == "upscale":
         a = _upscale_parser().parse_args(argv[1:])
         track: Dict[str, object] = {}
         out = ai_upscale(a.image, a.output, track=track)
+        storage.note("upscale", out, [a.image])
         _print_cost(track, [str(out)])
         from PIL import Image as _Im
         with _Im.open(out) as im:
@@ -399,6 +432,8 @@ def _main(argv: List[str] | None = None) -> int:
         result = fal_api.run_model(endpoint, args, files,
                                    job=costs.job_of(Path(outdir) / "x"), track=track)
         written = fal_api.download_results(result, outdir, stem)
+        for path in written:  # paid for: kept until the 30-day cleanup
+            storage.note("fal", path, files.values(), endpoint=endpoint)
         for path in written:
             print(f"OK  fal {endpoint}  ->  {path}")
         _print_cost(track, written)
@@ -410,7 +445,7 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "costs":
         return _costs_main(argv[1:])
 
-    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | clean-work | "
+    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | clean-work | rebuild | "
           "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 

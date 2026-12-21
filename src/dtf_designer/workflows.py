@@ -378,9 +378,12 @@ def ai_upscale(image: PathLike, output: PathLike, endpoint: str = UPSCALE_ENDPOI
 def _protected_dirs() -> List[Path]:
     """Folders that age-cleaning must never touch, even if set inside temp/."""
     from . import library
-    from .settings import ready_dir
+    from .settings import TEMP_DIR, ready_dir
 
-    return [library.library_dir().resolve(), ready_dir().resolve()]
+    # A folder that holds temp/ itself (project kept inside Downloads) says
+    # nothing about the files in temp/, else nothing would ever be cleaned.
+    return [d for d in (library.library_dir().resolve(), ready_dir().resolve())
+            if d not in TEMP_DIR.resolve().parents]
 
 
 def clean_work(days: Optional[float] = None, work_dir: Optional[PathLike] = None,

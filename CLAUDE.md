@@ -20,7 +20,8 @@ than improvising.
    python dtf.py pdf2png <PDF> [-o DIR] [--print-size W H] [--dpi N] [--transparent] [--pad N] [--strip-white]
    python dtf.py underbase <PNG> [-o DIR] [--cutoff N] [--radius N]
    python dtf.py upscale <PNG> -o OUT
-   python dtf.py clean-work [DAYS]
+   python dtf.py clean-work [DAYS] | --now [JOB] | --job JOB
+   python dtf.py rebuild FILE
    python dtf.py web-search "QUERY" [-n 8] [--transparent] [-o DIR]
    python dtf.py web-get URL -o OUT
    python dtf.py sheet IMG [IMG ...] -o OUT
@@ -60,7 +61,8 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
 | "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
 | what did it cost / cost per design / monthly cost | `costs [--by design\|job\|day\|month\|model] [--since YYYY-MM-DD] [--until ...]` — every billed fal call (`fal`, `upscale`) is logged in `learning/costs.jsonl` with a free price estimate made before the call and its fal request id; `costs` (or `costs sync`) then reads the real charge from fal billing (needs `FAL_BILLING_KEY` in `.env`, a key with the BILLING preset; charges may appear late). `finish` links each design to its `temp/<job>` folder, so a design's cost = that job's calls. `costs list` = every call. |
-| clear old temporary files | `clean-work [DAYS]` — deletes files older than DAYS (default 30) anywhere under `temp/` (never the finished-designs folder or the library); `finish` runs it after every saved design. `clean-work --job NAME` deletes one request folder now. |
+| clear old temporary files | `clean-work [DAYS]` — deletes files older than DAYS (default 30) anywhere under `temp/` (never the finished-designs folder or the library); `finish` runs it after every saved design. The same run tidies jobs untouched for 2 days (rules in `storage.py`, decided by script): print-size files that can be made again, videos, unused frames/web pictures, sheets, previews and cut-out green pictures are deleted; other big files shrink to 2048 px; PNGs become lossless WebP; `temp/` stays under `temp_max_mb` (settings.json, default 1024). `clean-work --now [JOB]` tidies without the 2-day wait. `clean-work --job NAME` deletes one request folder now. |
+| a file in temp/ is gone or is now .webp | Give the old `.png` name: every command opens the `.webp` twin by itself (fal uploads and `copy_file` get a real PNG). "was cleaned up ... rebuild" = `rebuild temp/<job>/x.png` repeats its noted steps (an upscale among them is one billed call). |
 | add fog / glow / cloud around a logo (logo cut out) | `run make_fog --spread PX --fade PX [--shape follow\|oval] [--rough 0-1]` (canvas grows), then `halftone --fade_pct 70` for dots, then `pattern_color` for a colourway |
 | fog / glow / smoke → dots, halftone, "white dots instead of fog" | `run halftone --cell N --color #FFFFFF [--shape round\|square\|line\|stipple]` plus ONE fade control: `--fade PX` (dotted band of PX at the outer edge, core solid) · `--fade_pct P` (band = P% of edge→centre; 100 = fade from the centre) · `--hold PX` (solid PX around the cut-out art, then fade to the edge) · none = dot size follows the fog. Cut-out lettering stays crisp. Do it at final print size. |
 | stripes are wavy / not straight / not parallel | `run straighten_stripes` (light stripes on dark; coloured art on top is kept) |
@@ -117,7 +119,7 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
 
 - Folders: `temp/received/` = pictures the user sends, `temp/<job>/` = one
   request's steps (workflows default to `temp/`); everything in `temp/` is
-  deleted after 30 days. `library/` = references and finished designs to keep.
+  deleted after 30 days (idle jobs are tidied and compressed earlier). `library/` = references and finished designs to keep.
   Finished designs go to `ready_dir` (default Downloads). Never overwrite the input; when chaining, write each
   step to a new file so intermediates can be inspected.
 - White-on-transparent output looks blank on a white background — say so when

@@ -98,6 +98,8 @@ def _library_main(argv: List[str]) -> int:
             print(lib.describe(e))
         if a.sheet and res:
             out = contact_sheet([lib.path_of(e) for e in res], a.sheet)
+            from .storage import note
+            note("sheet", out)
             print(f"OK  sheet  ->  {out}  (numbers 1..{len(res)} = the lines above, in order)")
     elif a.action == "show":
         print(json.dumps(lib.get(a.id), ensure_ascii=False, indent=1))
@@ -111,6 +113,8 @@ def _library_main(argv: List[str]) -> int:
     elif a.action == "use":
         e = lib.update(a.id, used=True)
         print(f"OK  library use  ->  {lib.path_of(e)}")
+        if e.get("before_dots"):
+            print(f"before the dots (work from this one)  ->  {lib.library_dir() / e['before_dots']}")
     elif a.action == "remove":
         e = lib.remove(a.id)
         print(f"OK  library remove  ->  #{e['id']} {e['name']}")
@@ -156,7 +160,10 @@ def refs_main(command: str, argv: List[str]) -> int:
         if "-o" not in rest:
             raise ValueError("sheet: use  sheet IMG [IMG ...] -o OUT.png")
         i = rest.index("-o")
-        out = contact_sheet(rest[:i] + rest[i + 2:], rest[i + 1])
+        pictures = rest[:i] + rest[i + 2:]
+        out = contact_sheet(pictures, rest[i + 1])
+        from .storage import note
+        note("sheet", out, pictures)
         print(f"OK  sheet  ->  {out}")
         return 0
 

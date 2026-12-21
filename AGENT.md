@@ -86,7 +86,7 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 1. **Read `learning/profile.md` and `learning/lessons.md`** (who the user is,
    what they liked and disliked before). Apply them, including the profile's
    list of words with a special meaning. Also run `dtf(["clean-work"])` once
-   per chat (deletes temporary files older than 30 days).
+   per chat (deletes old temporary files and tidies finished work).
 2. **Understand the ask.** Map their words to an intent (table in section 3).
    Several asks in one message = do all of them.
 3. **Get the input.** If they refer to something earlier or familiar ("like
@@ -269,6 +269,19 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   delete them yourself and never ask the user about it. Within those 30 days,
   when the user asks to change a design, continue from that request's
   `temp/<job>/` instead of starting over.
+- **Two days after the last work on a request its folder is tidied** by the
+  same commands: print-size files, videos, frames, previews and green-screen
+  pictures go; the AI results, parts and small steps stay, compressed. Keep
+  using the old `.png` names, compressed files open by themselves. If a
+  command says a file "was cleaned up", run `dtf(["rebuild", "<file>"])`.
+  So the script knows what each file is, make files with `dtf` commands and
+  give every one its own name.
+- **Changing a design from long ago:** `library find` it and work from the
+  library copy (`library use ID`): it is small (up to 2048 px), so edit it,
+  `upscale` to print size and `finish` under a new name. For a design with
+  dots use the "before the dots" picture and run `halftone` again. The
+  full-size original stays in the output folder: use that one (copy it to
+  `temp/received/`) when only its size, outline or colours change.
 - **Before you leave a design, keep what is worth remembering.** If the
   request used a logo, character, fabric or other reference picture that
   will help next time (sent by the user, found on the web, cut out of a

@@ -82,8 +82,10 @@ Updated 21 Dec 2026.
   and history keep both sides' lines. Every version stays in the repository's history.
 - Claude Desktop must stay open on the PC for phone requests to reach it.
 - **Back up** the library now and then (the profile is backed up on GitHub by every update).
-- Temporary files (everything in `temp`) are deleted by themselves after 30 days.
-  The finished-designs folder and the library are never touched.
+- Temporary files (everything in `temp`) are deleted by themselves after 30 days,
+  and shrunk 2 days after the last work on a design. `temp` never holds more than about
+  1 GB beyond the last 2 days' work (change with `"temp_max_mb"` in settings.json).
+  The finished-designs folder is never touched; the library keeps small copies of designs.
 
 ## Only if needed
 

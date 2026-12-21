@@ -29,6 +29,8 @@ def _checker(w: int, h: int, sq: int = 12) -> Image.Image:
 def contact_sheet(paths: Sequence, out, labels: Optional[List[str]] = None,
                   cell: int = 320, cols: Optional[int] = None, gap: int = 12) -> Path:
     """Write a grid of `paths` to `out` with a big number (or label) on each cell."""
+    from .storage import resolve_input
+
     paths = [Path(p) for p in paths]
     if not paths:
         raise ValueError("sheet: no images")
@@ -47,7 +49,7 @@ def contact_sheet(paths: Sequence, out, labels: Optional[List[str]] = None,
         y = gap + r * (cell + label_h + gap)
         tile = _checker(cell, cell)
         try:
-            im = Image.open(p)
+            im = Image.open(resolve_input(p))
             im.load()
             im = im.convert("RGBA")
             im.thumbnail((cell, cell))

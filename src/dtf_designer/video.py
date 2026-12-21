@@ -163,5 +163,11 @@ def video_frames(source: str, outdir, n: int = 8, every: float = 0.2,
         raise RuntimeError(f"no frames could be saved from {video}")
     sheet = contact_sheet([f["file"] for f in frames], outdir / "sheet.png",
                           labels=[f"{f['n']}  {f['time']:.1f}s" for f in frames])
+    from .storage import note
+    if is_url(source):
+        note("video", video)
+    for f in frames:
+        note("frame", f["file"])
+    note("sheet", sheet)
     return {"video": str(video), "duration": round(duration, 2), "fps": round(fps, 2),
             "frames": frames, "sheet": str(sheet)}

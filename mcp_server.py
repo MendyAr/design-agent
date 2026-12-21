@@ -26,6 +26,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from dtf_designer.settings import (  # noqa: E402
     RECEIVED_DIR, TEMP_DIR, downloads_dir, load_settings, ready_dir)
 
+from dtf_designer.storage import as_png, resolve_input  # noqa: E402
+
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".pdf"}
 
 mcp = FastMCP(
@@ -133,15 +135,20 @@ def copy_file(source: str, destination: str) -> str:
     Never overwrites: adds _2, _3 ... to the name if the target exists. If destination
     is a folder, the file keeps its name.
     """
-    src = _resolve(source)
+    asked = _resolve(source)
+    src = resolve_input(asked)
     dst = _resolve(destination)
     if not src.is_file():
         raise FileNotFoundError(source)
     if dst.is_dir():
-        dst = dst / src.name
+        dst = dst / asked.name
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst = _unique(dst)
-    shutil.copy2(src, dst)
+    if src.suffix.lower() == ".webp" and dst.suffix.lower() == ".png":
+        with as_png(src) as png:  # compressed in temp/ or the library: give a real PNG
+            shutil.copyfile(png, dst)
+    else:
+        shutil.copy2(src, dst)
     return f"OK  copied  ->  {dst}"
 
 
@@ -167,7 +174,7 @@ def view_image(path: str, max_size: int = 1024, background: str = "checker") -> 
     from PIL import Image as PILImage
 
     p = _resolve(path)
-    im = PILImage.open(p)
+    im = PILImage.open(resolve_input(p))
     im.load()
     w, h = im.size
     im = im.convert("RGBA")

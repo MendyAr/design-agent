@@ -186,5 +186,9 @@ def web_search(query: str, outdir, n: int = 8, transparent: bool = False,
     sheet = contact_sheet([s["file"] for s in saved], outdir / "sheet.png")
     info = {"query": query, "engine": last_engine, "engine_errors": last_errors, "found": len(results),
             "sheet": str(sheet), "candidates": saved, "skipped": skipped}
+    from .storage import note
+    for c in saved:
+        note("web", c["file"])
+    note("sheet", sheet)
     (outdir / "candidates.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     return info

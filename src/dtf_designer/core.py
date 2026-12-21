@@ -22,7 +22,9 @@ def load_rgba(path: PathLike) -> np.ndarray:
     Any input mode (RGB, L, P, LA, ...) is converted to RGBA so downstream
     operations can assume a 4-channel array.
     """
-    with Image.open(path) as im:
+    from .storage import resolve_input
+
+    with Image.open(resolve_input(path)) as im:
         arr = np.array(im.convert("RGBA"))
     if arr.dtype != np.uint8:
         arr = arr.astype(np.uint8)
@@ -31,7 +33,9 @@ def load_rgba(path: PathLike) -> np.ndarray:
 
 def read_dpi(path: PathLike) -> Optional[Tuple[float, float]]:
     """Return the (x, y) DPI stored in an image's metadata, or None."""
-    with Image.open(path) as im:
+    from .storage import resolve_input
+
+    with Image.open(resolve_input(path)) as im:
         dpi = im.info.get("dpi")
     return tuple(float(v) for v in dpi) if dpi else None  # type: ignore[return-value]
 
