@@ -1,12 +1,12 @@
-"""Commands for web pictures and the reference library (dtf.py web-search,
-web-get, sheet, library). Kept apart from cli.py so it stays small."""
+"""Commands for web pictures, videos and the reference library (dtf.py web-search,
+web-get, sheet, library, video). Kept apart from cli.py so it stays small."""
 from __future__ import annotations
 
 import argparse
 import json
 from typing import List
 
-REFS_COMMANDS = ("web-search", "web-get", "sheet", "library")
+REFS_COMMANDS = ("web-search", "web-get", "sheet", "library", "video")
 
 
 def web_search_parser() -> argparse.ArgumentParser:
@@ -20,6 +20,16 @@ def web_search_parser() -> argparse.ArgumentParser:
                    help="Folder for the pictures (default assets/output/work/web/<query>)")
     p.add_argument("--engine", choices=["ddgs", "bing"], default=None,
                    help="Use only this search engine (default: the first that works)")
+    return p
+
+
+def video_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="dtf.py video",
+                                description="Download a video (or open a video file) and save its sharpest frames.")
+    p.add_argument("source", help="A video link (TikTok, Instagram, YouTube, Facebook ...) or a video file")
+    p.add_argument("-o", "--outdir", required=True, help="Folder for video.mp4, 01.png ... and sheet.png")
+    p.add_argument("-n", type=int, default=8, help="How many frames to keep (default 8)")
+    p.add_argument("--every", type=float, default=0.2, help="Check a frame every N seconds (default 0.2)")
     return p
 
 
@@ -152,4 +162,15 @@ def refs_main(command: str, argv: List[str]) -> int:
 
     if command == "library":
         return _library_main(argv)
+
+    if command == "video":
+        from .video import video_frames
+        a = video_parser().parse_args(argv)
+        info = video_frames(a.source, a.outdir, n=a.n, every=a.every)
+        for f in info["frames"]:
+            print(f"{f['n']:>2}. {f['time']:5.1f}s  {f['width']}x{f['height']}  sharpness {f['sharpness']}  {f['file']}")
+        print(f"video: {info['video']}  ({info['duration']}s, {info['fps']} fps)")
+        print(f"OK  video  ->  {info['sheet']}  ({len(info['frames'])} frames; "
+              f"numbers on the sheet = file names 01.png ...)")
+        return 0
     raise ValueError(f"unknown command {command}")

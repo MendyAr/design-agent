@@ -212,6 +212,41 @@
       ]
     },
     {
+      "name": "crop",
+      "summary": "Cut out a rectangle given in percent of the width/height (left, top, right, bottom edges).",
+      "preserves_alpha": false,
+      "params": [
+        {
+          "name": "left",
+          "type": "float",
+          "help": "Left edge, % of the width from the left (0-100).",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "top",
+          "type": "float",
+          "help": "Top edge, % of the height from the top (0-100).",
+          "default": 0.0,
+          "required": false
+        },
+        {
+          "name": "right",
+          "type": "float",
+          "help": "Right edge, % of the width from the left (0-100).",
+          "default": 100.0,
+          "required": false
+        },
+        {
+          "name": "bottom",
+          "type": "float",
+          "help": "Bottom edge, % of the height from the top (0-100).",
+          "default": 100.0,
+          "required": false
+        }
+      ]
+    },
+    {
       "name": "defog",
       "summary": "Remove a baked-in white fog/vignette fade at the bottom of a cut-out subject; fur fades to transparent instead of white.",
       "preserves_alpha": false,
@@ -1564,6 +1599,42 @@
           ],
           "help": "Use only this search engine (default: the first that works)",
           "default": null
+        }
+      ]
+    },
+    {
+      "name": "video",
+      "summary": "Download a video from a link (TikTok, Instagram, YouTube, Facebook; free, no key) or open a video file, and save its N sharpest frames spread over the video as 01.png ... plus a numbered sheet.png labelled with each frame's time.",
+      "usage": "python dtf.py video [-h] -o OUTDIR [-n N] [--every EVERY] source",
+      "options": [
+        {
+          "flags": [
+            "source"
+          ],
+          "help": "A video link (TikTok, Instagram, YouTube, Facebook ...) or a video file",
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "Folder for video.mp4, 01.png ... and sheet.png",
+          "default": null
+        },
+        {
+          "flags": [
+            "-n"
+          ],
+          "help": "How many frames to keep (default 8)",
+          "default": 8
+        },
+        {
+          "flags": [
+            "--every"
+          ],
+          "help": "Check a frame every N seconds (default 0.2)",
+          "default": 0.2
         }
       ]
     },
