@@ -141,10 +141,11 @@ def estimate(endpoint: str, arguments: Dict) -> Dict:
     if usd is None:  # discount unknown: list price is still a useful estimate
         usd = _usd(item.get("cost_subtotal"))
     out = {"estimate_usd": usd,
-           "estimate_confidence": item.get("per_request", {}).get("confidence")
+           "estimate_confidence": (item.get("per_request") or {}).get("confidence")
            or data.get("confidence") or "unknown"}
     if item.get("error"):
-        out["estimate_error"] = str(item["error"].get("message", item["error"]))[:200]
+        err = item["error"]
+        out["estimate_error"] = str(err.get("message", err) if isinstance(err, dict) else err)[:200]
     return out
 
 
