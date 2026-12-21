@@ -130,8 +130,8 @@ if (-not $git) {
     }
 } else {
     Write-Host "   Linking this folder to GitHub."
-    Write-Host "   Paste the read-only GitHub key for this repository (see agent\SETUP.md),"
-    Write-Host "   or leave empty if the repository is public."
+    Write-Host "   GitHub key: just press Enter (the repository is public)."
+    Write-Host "   Only if it is private, paste a read-only key (agent\SETUP.md, Only if needed)."
     $secure = Read-Host "   GitHub key" -AsSecureString
     $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)).Trim()
     # The key is kept only in this PC's .git\config, never uploaded.
@@ -152,7 +152,7 @@ if (-not $git) {
 
 # 7. Self-check
 Step "Check"
-& $py -3 -c "import numpy, PIL, cv2, fal_client, mcp; print('   imports ok')"
+& $py -3 -c "import numpy, PIL, cv2, fal_client, mcp, ddgs, yt_dlp; print('   imports ok')"
 & $py -3 dtf.py fal-status
 
 # 8. Claude Desktop extension
@@ -160,11 +160,13 @@ Step "Claude Desktop extension (Design Tools)"
 Set-Clipboard -Value $Root
 Write-Host "   The folder path is copied to the clipboard:"
 Write-Host "   $Root" -ForegroundColor White
-Write-Host "   In Claude Desktop: Settings > Extensions > Advanced settings > Install Extension..."
-Write-Host "   pick extension\design-tools.mcpb, then paste the path above as 'Design Agent folder'."
+Write-Host "   In Claude Desktop: Settings > Desktop app > Extensions 'Manage' (or Settings > Extensions),"
+Write-Host "   drag extension\design-tools.mcpb (the window that just opened) onto that page, Install,"
+Write-Host "   then paste the path above as 'Design Agent folder'."
 Write-Host "   Status must show Running. Then set every Design Tools tool to 'Always allow'"
 Write-Host "   (so the agent can save, change and delete its own files with no questions)."
 Start-Process explorer.exe -ArgumentList (Join-Path $Root 'extension')
 
-Step "Done. Next: agent\SETUP.md part C (Claude project, then write setup there for the interview)."
-Write-Host "   REMINDER: fill in the profile (learning\profile.md) in that interview, or copy a ready profile.md into learning\." -ForegroundColor Yellow
+Step "Done. Next: agent\SETUP.md step 7 (copy the profile, if you have one), then 8 (extension) and 9 (Claude project)."
+Write-Host "   REMINDER: moving from another PC? Copy its learning\profile.md, lessons.md, history.md and the library folder here now." -ForegroundColor Yellow
+Write-Host "   No profile yet? Write setup in the Claude project (SETUP.md step 10)." -ForegroundColor Yellow
