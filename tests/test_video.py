@@ -43,6 +43,14 @@ def test_pick_frames_spreads_and_orders():
     assert pick_frames(scores, 2, 0.5) == [(0.1, 9), (2.0, 7)]
 
 
+def test_pick_frames_covers_every_part():
+    # the sharpest frames are all at the start; the end must still get a pick
+    scores = [(t / 10, 100 - t) for t in range(0, 30)] + [(t / 10, 5) for t in range(30, 60)]
+    picks = pick_frames(scores, 4, 0.3, duration=6.0)
+    assert len(picks) == 4
+    assert max(t for t, _ in picks) >= 4.5
+
+
 def test_video_frames_finds_sharp_frames(tmp_path):
     vid = tmp_path / "clip.avi"
     sharp = _make_video(vid)

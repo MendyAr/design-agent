@@ -3,7 +3,7 @@ or a video file on this PC.
 
 video_frames() downloads the video when given a link (yt-dlp, no account or
 key), reads it with OpenCV, scores every sampled frame for sharpness, and
-saves the sharpest frames spread over the whole video, at full resolution,
+saves the sharpest frames, one from each equal part of the video, at full resolution,
 as 01.png, 02.png ... plus a numbered sheet.png labelled with the time of
 each frame. The agent looks at the sheet, picks the frames where the design
 is clearest and works from those.
@@ -56,25 +56,49 @@ def download_video(url: str, outdir) -> Path:
 
 
 def sharpness(frame_bgr: np.ndarray, width: int = 540) -> float:
-    """Variance of the Laplacian on a downsized grey frame: higher = sharper."""
+    """Variance of the Laplacian on a downsized grey frame: higher = sharper.
+
+    Washed-out or nearly blank frames (low contrast, e.g. a camera pointed at a
+    light) are scored down so they are not picked over real content.
+    """
     import cv2
 
     h, w = frame_bgr.shape[:2]
     if w > width:
         frame_bgr = cv2.resize(frame_bgr, (width, max(1, round(h * width / w))), interpolation=cv2.INTER_AREA)
     grey = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
-    return float(cv2.Laplacian(grey, cv2.CV_64F).var())
+    contrast = min(1.0, float(grey.std()) / 40.0)
+    return float(cv2.Laplacian(grey, cv2.CV_64F).var()) * contrast
 
 
-def pick_frames(scores: List[tuple], n: int, min_gap: float) -> List[tuple]:
-    """Sharpest (time, score) pairs first, at least `min_gap` seconds apart,
-    returned in time order."""
+def pick_frames(scores: List[tuple], n: int, min_gap: float, duration: Optional[float] = None) -> List[tuple]:
+    """Pick up to `n` (time, score) pairs in time order.
+
+    The video is split into `n` equal parts and the sharpest frame of each part
+    is taken, so every part of the video is covered (a shirt's front and back
+    are often shown at different moments). Picks closer than `min_gap` seconds
+    are dropped; free places are then filled with the sharpest frames left.
+    """
+    if not scores or n <= 0:
+        return []
+    end = duration or max(t for t, _ in scores) + 1e-6
     chosen: List[tuple] = []
+
+    def far(t: float) -> bool:
+        return all(abs(t - c[0]) >= min_gap for c in chosen)
+
+    for k in range(n):
+        a, b = end * k / n, end * (k + 1) / n
+        part = [x for x in scores if a <= x[0] < b or (k == n - 1 and x[0] >= b)]
+        for t, s in sorted(part, key=lambda x: -x[1]):
+            if far(t):
+                chosen.append((t, s))
+                break
     for t, s in sorted(scores, key=lambda x: -x[1]):
-        if all(abs(t - c[0]) >= min_gap for c in chosen):
-            chosen.append((t, s))
         if len(chosen) >= n:
             break
+        if far(t):
+            chosen.append((t, s))
     return sorted(chosen)
 
 
@@ -103,8 +127,7 @@ def video_frames(source: str, outdir, n: int = 8, every: float = 0.2,
     duration = total / fps if total else 0.0
     step = max(1, round(every * fps))
     if min_gap is None:
-        # spread the picks over the video, but never closer than half a second
-        min_gap = max(0.5, (duration / max(n, 1)) * 0.5) if duration else 0.5
+        min_gap = 0.5  # never two picks closer than half a second
 
     scores: List[tuple] = []
     idx = 0
@@ -123,7 +146,7 @@ def video_frames(source: str, outdir, n: int = 8, every: float = 0.2,
     if not duration:
         duration = idx / fps
 
-    chosen = pick_frames([(t, s) for t, s, _ in scores], n, min_gap)
+    chosen = pick_frames([(t, s) for t, s, _ in scores], n, min_gap, duration)
     by_time = {t: i for t, _, i in scores}
     frames = []
     for k, (t, s) in enumerate(chosen, 1):
