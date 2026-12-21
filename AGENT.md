@@ -179,10 +179,16 @@ Every AI model redraws a face a little, and people notice at once. In order:
    face in words beyond that (the words compete with the photo). Ask for a
    small change rather than a big one: a slight turn keeps the face far
    better than a profile.
-3. **Face drifted?** Put the original face back on the result:
-   `easel-ai/advanced-face-swap` (`--file face_image_0=ORIGINAL --file
-   target_image=RESULT --gender_0 male|female --workflow_type target_hair`,
-   ~$0.05) **[untested]**.
+3. **Put the original face back** on every pose-change result:
+   `fal-ai/face-swap` (`--file base_image_url=RESULT --file
+   swap_image_url=CLEAREST_FACE_PHOTO`). It lifted the face match from 0.79
+   to 0.89 on a Nano Banana 3 result and from 0.67 to 0.87 on a full side
+   turn, keeping pose and expression. It returns a JPG at the same size,
+   slightly softer, and can drop small marks (a mole): check, and upscale
+   before printing as usual. Asking an edit model to "fix the face" instead
+   barely helps (GPT Image 2: 0.67 to 0.73; Nano Banana 3: no change).
+   `easel-ai/advanced-face-swap` and `half-moon-ai/ai-face-swap` are no
+   longer on fal (Dec 2026).
 4. **Check before showing**: view the source and the result side by side,
    zoomed on the face. If it isn't clearly the same person, don't show it;
    try the next step. Each try counts toward the paid-call limit.
