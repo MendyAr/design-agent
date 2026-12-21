@@ -33,7 +33,7 @@ def load_env(path: Path | None = None) -> None:
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
+        if key and value and key not in os.environ:  # an empty KEY= line sets nothing
             os.environ[key] = value
 
 
@@ -57,6 +57,9 @@ def status_lines() -> List[str]:
         lines.append("fal-client  MISSING  (pip install -r requirements.txt)")
     lines.append(f".env file   {'found' if ENV_FILE.is_file() else 'not found'}  ({ENV_FILE})")
     lines.append(f"FAL_KEY     {key_state()}")
+    billing = "present" if os.environ.get("FAL_BILLING_KEY", "").strip() else \
+        "absent (costs show estimates; real charges need a BILLING-preset key)"
+    lines.append(f"FAL_BILLING_KEY  {billing}")
     return lines
 
 
@@ -100,7 +103,7 @@ def split_list_name(name: str):
 
 
 def run_model(endpoint: str, arguments: Dict, files: Optional[Dict[str, str]] = None,
-              timeout: float = 600) -> Dict:
+              timeout: float = 600, job: str = "", track: Optional[Dict] = None) -> Dict:
     """Upload local files, call `endpoint` through fal's queue, return the result.
 
     files: {argument_name: local_path}; each is uploaded and its URL put in
@@ -109,7 +112,13 @@ def run_model(endpoint: str, arguments: Dict, files: Optional[Dict[str, str]] = 
     "image_urls" (models that take several reference pictures). One submit
     per call: if the outcome is unclear, do not just call again (every submit
     is billed).
+
+    Cost: the price is estimated first (free) and the call is written to the
+    cost ledger with its request id (costs.py), under `job` (the temp/<job>
+    request folder). `track`, if given, receives the ledger line.
     """
+    from . import costs
+
     fal_client = _require_client()
     args = dict(arguments)
     for name, path in (files or {}).items():
@@ -125,14 +134,36 @@ def run_model(endpoint: str, arguments: Dict, files: Optional[Dict[str, str]] = 
             lists.setdefault(base, []).append((idx, url))
     for base, items in lists.items():
         args[base] = [u for _, u in sorted(items)]
+    est = costs.estimate(endpoint, args)
+    request_ids: List[str] = []
     try:
-        return fal_client.subscribe(endpoint, arguments=args, client_timeout=timeout)
-    except fal_client.FalClientError as exc:
-        text = str(exc)
-        if "xhausted balance" in text or "balance" in text.lower():
-            raise RuntimeError("fal account is out of credit: add credit at "
-                               "https://fal.ai/dashboard/billing") from exc
-        raise RuntimeError(f"fal call to {endpoint} failed: {text}") from exc
+        result = fal_client.subscribe(endpoint, arguments=args, client_timeout=timeout,
+                                      tags={"app": "design-agent"},
+                                      on_enqueue=request_ids.append)
+    except Exception as exc:
+        rid = request_ids[0] if request_ids else None
+        if rid:  # it reached fal: keep it, a failed call may still be charged
+            _safe_record(costs, endpoint, job, rid, est, "failed", error=str(exc))
+        if isinstance(exc, fal_client.FalClientError):
+            text = str(exc)
+            if "xhausted balance" in text or "balance" in text.lower():
+                raise RuntimeError("fal account is out of credit: add credit at "
+                                   "https://fal.ai/dashboard/billing") from exc
+            raise RuntimeError(f"fal call to {endpoint} failed: {text}") from exc
+        raise
+    entry = _safe_record(costs, endpoint, job, request_ids[0] if request_ids else None, est, "ok")
+    if track is not None and entry:
+        track.update(entry)
+    return result
+
+
+def _safe_record(costs, endpoint, job, rid, est, status, error=""):
+    """Write the ledger line; a ledger problem never fails the design."""
+    try:
+        return costs.record_call(endpoint, job, rid, est, status=status, error=error)
+    except Exception as exc:
+        print(f"WARNING  cost ledger not written: {exc}")
+        return None
 
 
 def download_results(result: Dict, outdir: str, stem: str = "fal") -> List[str]:

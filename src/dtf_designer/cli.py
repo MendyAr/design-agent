@@ -28,6 +28,9 @@ Subcommands:
   library add|find|list|show|update|use|remove|import ...
                            Reference library (fabrics, logos, characters,
                            finished designs). `library -h` for details.
+  costs [sync|list] [--by design|job|day|month|model] [--since D] [--until D]
+                           What fal calls cost: estimate + real charge per call,
+                           summed per finished design, request, day, month, model.
   fal-status               Check the fal.ai setup (local only, nothing billed).
   fal <endpoint> [options] Call a fal.ai model: --file NAME=PATH uploads a local
                            image into input NAME, other --key value pairs are
@@ -40,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 from typing import Dict, List, Tuple
 
 from . import operations  # noqa: F401  (registers all built-in operations)
@@ -117,6 +121,10 @@ WORKFLOWS = {
     "video": ("Download a video from a link (TikTok, Instagram, YouTube, Facebook; free, no key) or open "
               "a video file, and save its N sharpest frames spread over the video as 01.png ... plus a "
               "numbered sheet.png labelled with each frame's time.", video_parser),
+    "costs": ("What fal calls cost: a free price estimate before every billed call and the real "
+              "charge from fal billing afterwards (`costs sync`), summed per finished design, "
+              "request, day, month or model. Ledger: learning/costs.jsonl on this PC.",
+              lambda: _costs_parser()),
     "library": ("Reference library on this PC (fabric, logo, character, design, inspiration): add, "
                 "find by words in any language (with --sheet for a numbered picture), update, use, import.",
                 library_parser),
@@ -215,6 +223,71 @@ def _parse_fal_args(argv: List[str]):
     return endpoint, args, files, outdir, stem
 
 
+def _print_cost(track: Dict, files: List[str]) -> None:
+    """One line about the call's price; attach the result files to its ledger line."""
+    if not track:
+        return
+    from . import costs
+    if track.get("request_id") and files:
+        try:
+            costs.add_files(str(track["request_id"]), files)
+        except Exception:
+            pass
+    est = track.get("estimate_usd")
+    if est is None:
+        print("COST  estimate unavailable; real charge: `dtf.py costs sync` later")
+    else:
+        print(f"COST  estimate ${est:.4f} ({track.get('estimate_confidence')}); "
+              "real charge: `dtf.py costs sync` later")
+
+
+def _costs_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="dtf.py costs",
+        description="What the fal calls cost: estimate before each call, real charge from fal "
+                    "billing. `costs sync` fills in real charges; `costs` prints a summary.")
+    p.add_argument("action", nargs="?", choices=["summary", "sync", "list"], default="summary")
+    p.add_argument("--by", choices=["design", "job", "day", "month", "model"], default="design")
+    p.add_argument("--since", default="", help="YYYY-MM-DD (inclusive)")
+    p.add_argument("--until", default="", help="YYYY-MM-DD (inclusive)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    return p
+
+
+def _costs_main(argv: List[str]) -> int:
+    import json
+    from . import costs
+    a = _costs_parser().parse_args(argv)
+    if a.action in ("sync", "summary"):
+        r = costs.sync()
+        if r["error"]:
+            print(f"WARNING  real charges not read: {r['error']}")
+        elif a.action == "sync" or r["filled"]:
+            print(f"OK  costs sync  ->  {r['filled']} real charge(s) filled, {r['pending']} still pending")
+        if a.action == "sync":
+            return 0
+    if a.action == "list":
+        rows = [r for r in costs.read_ledger() if r.get("type") == "call"
+                and (not a.since or r.get("time", "")[:10] >= a.since)
+                and (not a.until or r.get("time", "")[:10] <= a.until)]
+        if a.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            return 0
+        for r in rows:
+            est = "-" if r.get("estimate_usd") is None else f"{r['estimate_usd']:.4f}"
+            act = "-" if r.get("actual_usd") is None else f"{r['actual_usd']:.4f}"
+            print(f"{r.get('time', '')[:16]}  {r.get('job') or '-':<20} {r.get('endpoint', ''):<40} "
+                  f"est {est:>8}  real {act:>8}  {r.get('status', '')}")
+        return 0
+    s = costs.summary(a.by, a.since, a.until)
+    if a.json:
+        print(json.dumps(s, ensure_ascii=False, indent=2))
+    else:
+        for line in costs.format_summary(s):
+            print(line)
+    return 0
+
+
 def main(argv: List[str] | None = None) -> int:
     try:
         return _main(argv)
@@ -267,6 +340,11 @@ def _main(argv: List[str] | None = None) -> int:
         with _Im.open(out) as im:
             w, h = im.size
         print(f"OK  finish  ->  {out}  ({w}x{h} px = {w/a.dpi*2.54:.1f} x {h/a.dpi*2.54:.1f} cm at {a.dpi} DPI)")
+        from . import costs
+        try:
+            costs.record_design(out.stem, str(out), a.image)
+        except Exception as exc:
+            print(f"WARNING  cost ledger not written: {exc}")
         if not a.no_library:
             from . import library as lib
             try:
@@ -302,7 +380,9 @@ def _main(argv: List[str] | None = None) -> int:
 
     if command == "upscale":
         a = _upscale_parser().parse_args(argv[1:])
-        out = ai_upscale(a.image, a.output)
+        track: Dict[str, object] = {}
+        out = ai_upscale(a.image, a.output, track=track)
+        _print_cost(track, [str(out)])
         from PIL import Image as _Im
         with _Im.open(out) as im:
             print(f"OK  upscale  ->  {out}  ({im.size[0]}x{im.size[1]} px)")
@@ -313,18 +393,25 @@ def _main(argv: List[str] | None = None) -> int:
             print(line)
         return 0 if fal_api.key_state() == "present" else 1
     if command == "fal":
+        from . import costs
         endpoint, args, files, outdir, stem = _parse_fal_args(argv[1:])
-        result = fal_api.run_model(endpoint, args, files)
+        track: Dict[str, object] = {}
+        result = fal_api.run_model(endpoint, args, files,
+                                   job=costs.job_of(Path(outdir) / "x"), track=track)
         written = fal_api.download_results(result, outdir, stem)
         for path in written:
             print(f"OK  fal {endpoint}  ->  {path}")
+        _print_cost(track, written)
         if not written:
             import json
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
+    if command == "costs":
+        return _costs_main(argv[1:])
+
     print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | clean-work | "
-          "web-search | web-get | sheet | library | video | fal-status | fal | help")
+          "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 
 
