@@ -224,3 +224,19 @@ def test_project_inside_the_finished_folder_is_still_tidied(pc):
     age(job, 3)
     storage.tidy()
     assert names(job) == ["ai.webp"]
+
+
+def test_a_design_added_while_the_library_shrinks_is_not_lost(pc, monkeypatch):
+    a = art(pc / "ready" / "a.png", 600)
+    library.add(a, "design", "a")
+    real = storage.write_compact
+
+    def slow(src, target, side):
+        monkeypatch.setattr(storage, "write_compact", real)
+        library.add(pc / "ready" / "a.png", "design", "meanwhile")
+        return real(src, target, side)
+
+    monkeypatch.setattr(storage, "write_compact", slow)
+    library.compact_designs()
+    assert [e["name"] for e in library.load()] == ["a", "meanwhile"]
+    assert library.load()[0]["file"] == "design/a.webp"

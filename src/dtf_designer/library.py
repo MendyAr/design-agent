@@ -239,9 +239,8 @@ def compact_designs(base: Optional[Path] = None) -> tuple:
     from .settings import ready_dir
 
     base = base or library_dir()
-    entries, n, saved = load(base), 0, 0
-    old_files = []
-    for e in entries:
+    done, saved = {}, 0
+    for e in load(base):
         src = base / e["file"]
         if e["kind"] != "design" or src.suffix.lower() != ".png" or not src.is_file():
             continue
@@ -256,18 +255,21 @@ def compact_designs(base: Optional[Path] = None) -> tuple:
             storage.write_compact(src, target, storage.MAX_SIDE)
         except (OSError, ValueError, RuntimeError):
             continue
-        e["file"], e["final"] = target.relative_to(base).as_posix(), str(final)
-        old_files.append(src)
-        n += 1
+        done[e["id"]] = (src, target, final)
         saved += src.stat().st_size - target.stat().st_size
-    if n:
+    if done:
+        entries = load(base)  # again: another chat may have added a design meanwhile
+        for e in entries:
+            if e["id"] in done:
+                src, target, final = done[e["id"]]
+                e["file"], e["final"] = target.relative_to(base).as_posix(), str(final)
         save(entries, base)  # the index first, so it never points at a deleted file
-        for f in old_files:
+        for src, _, _ in done.values():
             try:
-                f.unlink()
+                src.unlink()
             except OSError:
                 pass
-    return n, saved
+    return len(done), saved
 
 
 def import_folder(folder, kind: str, tags=None, base: Optional[Path] = None) -> List[Dict]:
