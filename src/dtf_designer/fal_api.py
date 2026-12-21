@@ -91,20 +91,40 @@ def _find_files(obj) -> Iterable[dict]:
             yield from _find_files(v)
 
 
+def split_list_name(name: str):
+    """'image_urls.2' -> ('image_urls', 2); 'image_url' -> ('image_url', None)."""
+    base, dot, num = name.rpartition(".")
+    if dot and base and num.isdigit():
+        return base, int(num)
+    return name, None
+
+
 def run_model(endpoint: str, arguments: Dict, files: Optional[Dict[str, str]] = None,
               timeout: float = 600) -> Dict:
     """Upload local files, call `endpoint` through fal's queue, return the result.
 
     files: {argument_name: local_path}; each is uploaded and its URL put in
-    arguments[argument_name]. One submit per call: if the outcome is unclear,
-    do not just call again (every submit is billed).
+    arguments[argument_name]. A name like "image_urls.1", "image_urls.2"
+    collects those uploads, in number order, into the list argument
+    "image_urls" (models that take several reference pictures). One submit
+    per call: if the outcome is unclear, do not just call again (every submit
+    is billed).
     """
     fal_client = _require_client()
     args = dict(arguments)
     for name, path in (files or {}).items():
         if not Path(path).is_file():
             raise FileNotFoundError(path)
-        args[name] = fal_client.upload_file(path)
+    lists: Dict[str, list] = {}
+    for name, path in (files or {}).items():
+        url = fal_client.upload_file(path)
+        base, idx = split_list_name(name)
+        if idx is None:
+            args[name] = url
+        else:
+            lists.setdefault(base, []).append((idx, url))
+    for base, items in lists.items():
+        args[base] = [u for _, u in sorted(items)]
     try:
         return fal_client.subscribe(endpoint, arguments=args, client_timeout=timeout)
     except fal_client.FalClientError as exc:

@@ -127,6 +127,7 @@ repeatable: always prefer them when one fits.
 | bigger, not sharp, blurry, screenshot, at X cm | `upscale IN -o OUT` (fal, ~4x, keeps transparency); screenshot: remove background first (birefnet), crop, then upscale; if still more than ~1.5x short of the size, upscale once more. Flat logo/text on paper → `run ink_to_alpha` first |
 | new design from an idea / description / example picture | fal generation (below), then bg removal if needed, then upscale if small |
 | change / add / remove an element | fal edit `fal-ai/flux-pro/kontext` with the image |
+| anything with a real person's face (put them in a design, new background or clothes, other pose or angle, combine photos) | **Faces** rules below: never let an AI model redraw a face that can stay as it is |
 | several styles / show me options | profile's number of options (default at least 3), show them all, save only the ones picked. Learn whether they want more and which styles they like. |
 
 **fal** (`python dtf.py fal <endpoint> --file image_url=IN.png --key value -o DIR`):
@@ -158,6 +159,54 @@ repeatable: always prefer them when one fits.
 - If `dtf.py fal-status` says the key is absent, or a call says out of credit,
   use local methods if possible; otherwise the last-resort helper line. Never
   ask the user for keys or settings.
+
+**Faces** (real people in photos; tested Dec 2026, see `learning/lessons.md`).
+Every AI model redraws a face a little, and people notice at once. In order:
+1. **Same pose, face as it is** (new background, frame, text, combining
+   photos): don't send the face to a model. Cut the person out
+   (`fal-ai/birefnet`, Heavy, 2048) and build the design around the cut-out
+   locally, or with a model edit that has a mask protecting the face
+   (`google/nano-banana-3/edit` or `openai/gpt-image-2/edit` with `mask_url`:
+   white = may change, black = keep). The face pixels stay the original.
+2. **New pose, angle or expression**: `openai/gpt-image-2/edit`
+   (`--quality high`) is the most faithful; `google/nano-banana-3/edit`
+   follows a bigger turn of the head but keeps the likeness less well.
+   Pass EVERY photo of the person you have (up to ~4, clearest face first):
+   `--file image_urls.1=a.jpg --file image_urls.2=b.jpg ...`. Prompt: name
+   the change first, then "keep him/her exactly the same person: identical
+   face shape, eyes, eyebrows, nose, mouth, hairline, beard, skin tone,
+   wrinkles, marks" and list what else must not change. Don't describe the
+   face in words beyond that (the words compete with the photo). Ask for a
+   small change rather than a big one: a slight turn keeps the face far
+   better than a profile.
+3. **Put the original face back** on every pose-change result:
+   `fal-ai/face-swap` (`--file base_image_url=RESULT --file
+   swap_image_url=CLEAREST_FACE_PHOTO`). It lifted the face match from 0.79
+   to 0.89 on a Nano Banana 3 result and from 0.67 to 0.87 on a full side
+   turn, keeping pose and expression. It returns a JPG at the same size,
+   slightly softer, and can drop small marks (a mole): check, and upscale
+   before printing as usual. Asking an edit model to "fix the face" instead
+   barely helps (GPT Image 2: 0.67 to 0.73; Nano Banana 3: no change).
+   `easel-ai/advanced-face-swap` and `half-moon-ai/ai-face-swap` are no
+   longer on fal (Dec 2026).
+4. **Check before showing**: view the source and the result side by side,
+   zoomed on the face. If it isn't clearly the same person, don't show it;
+   try the next step. Each try counts toward the paid-call limit.
+5. Cartoon / caricature of a real person: same order; say so in the prompt
+   ("same person, recognisable, as a cartoon") and show the user before
+   going on; they judge the likeness.
+6. **A real person with a known character** (child with Simba, Mickey...):
+   pass the person's photo first and a character picture second (web search
+   or library). Use `openai/gpt-image-2/edit`: Nano Banana 3 refuses Disney
+   characters even without the name, and FLUX.2 refuses prompts that name
+   them. Never name the character in the prompt: say "the cartoon lion cub
+   from image 2". GPT Image 2 has no transparent background: ask for a plain
+   white one, then birefnet. Tested Dec 2026 (child + Simba, sitting and
+   hugging): GPT Image 2 face match 0.83 with a clean Simba; FLUX.2 0.44
+   (0.85 after the face swap) but its Simba came out deformed.
+Seedream (`fal-ai/bytedance/seedream/v5/lite/edit`, cheap) keeps the face
+well but ignores pose requests: fine for "same person, other clothes or
+background" when cutting out isn't enough.
 
 If nothing fits and you can build a better local operation, you may add one
 (see CLAUDE.md, "Adding an operation") and note it in `learning/lessons.md`.
