@@ -6,10 +6,12 @@ setting, and paths are used exactly as given.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 SETTINGS_FILE = ROOT / "settings.json"
+PROFILE_FILE = ROOT / "learning" / "profile.md"
 
 # Folder layout (inside the project folder unless settings.json says otherwise):
 #   temp/            everything temporary; files older than KEEP_DAYS are deleted,
@@ -44,6 +46,23 @@ def ready_dir() -> Path:
     """Where finished designs go: ready_dir from settings.json, else Downloads."""
     d = get_setting("ready_dir")
     return Path(d) if d else downloads_dir()
+
+
+FILM_LINE = re.compile(r"^\W*Max design width on the film \(cm\)\W*(\d+(?:[.,]\d+)?)", re.I | re.M)
+
+
+def film_max_cm() -> float | None:
+    """Widest design this user's film takes: the "Max design width on the film (cm)"
+    line of learning/profile.md, or film_max_cm in settings.json (wins, for one PC).
+    None = not known, so nothing is checked."""
+    v = get_setting("film_max_cm")
+    if v:
+        return float(v)
+    if PROFILE_FILE.is_file():
+        m = FILM_LINE.search(PROFILE_FILE.read_text(encoding="utf-8-sig"))
+        if m:
+            return float(m.group(1).replace(",", ".")) or None
+    return None
 
 
 def resolve_texture(name: str) -> str:

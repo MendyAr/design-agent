@@ -135,3 +135,35 @@ def test_ready_dir_defaults_to_downloads(monkeypatch, tmp_path):
     from dtf_designer import settings
     monkeypatch.setattr(settings, "load_settings", lambda path=None: {"downloads_dir": str(tmp_path)})
     assert settings.ready_dir() == tmp_path
+
+
+# --- film width -------------------------------------------------------------
+
+def _film(monkeypatch, tmp_path, line, conf=None):
+    from dtf_designer import settings
+    profile = tmp_path / "profile.md"
+    profile.write_text(f"## Their printing\n{line}\n- Default size: 20 x 20 cm\n", encoding="utf-8")
+    monkeypatch.setattr(settings, "PROFILE_FILE", profile)
+    monkeypatch.setattr(settings, "load_settings", lambda path=None: conf or {})
+    return settings
+
+
+@pytest.mark.parametrize("line, conf, expected", [
+    ("- Max design width on the film (cm): 59", None, 59),
+    ("- **Max design width on the film (cm):** 58,5 (note)", None, 58.5),
+    ("- Max design width on the film (cm): 59", {"film_max_cm": 40}, 40),
+    ("- Max design width on the film (cm): TODO (film is 60)", None, None),
+    ("- something else 80 cm", None, None),
+])
+def test_film_limit_comes_from_profile_or_settings(monkeypatch, tmp_path, line, conf, expected):
+    assert _film(monkeypatch, tmp_path, line, conf).film_max_cm() == expected
+
+
+def test_finish_refuses_a_design_wider_than_the_film(monkeypatch, tmp_path):
+    _film(monkeypatch, tmp_path, "- Max design width on the film (cm): 5")
+    src = _art(tmp_path)  # 30x20 px, so 3:2
+    with pytest.raises(ValueError, match=r"--size 0 5"):
+        finish(src, "big", tmp_path, size_cm=(12, 0))
+    assert not (tmp_path / "big.png").exists()
+    assert finish(src, "along", tmp_path, size_cm=(0, 5)).exists()  # 7.5 x 5: long side runs along the film
+    assert finish(src, "other", tmp_path, size_cm=(12, 0), film_check=False).exists()

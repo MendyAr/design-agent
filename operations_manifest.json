@@ -1462,7 +1462,7 @@
     {
       "name": "finish",
       "summary": "Final touch: crop to the design with a 1 px transparent margin (verified) and save as <outdir>/<name>.png under a short simple name. Never overwrites.",
-      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] [--tags TAGS] [--recipe RECIPE] [--no-library] image",
+      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] [--no-film-check] [--tags TAGS] [--recipe RECIPE] [--no-library] image",
       "options": [
         {
           "flags": [
@@ -1533,6 +1533,13 @@
             "--grow-only"
           ],
           "help": "With --size: only enlarge to the box, never shrink a bigger design",
+          "default": false
+        },
+        {
+          "flags": [
+            "--no-film-check"
+          ],
+          "help": "Allow a design wider than the film (for work not printed on it)",
           "default": false
         },
         {

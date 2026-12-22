@@ -84,8 +84,8 @@ it when a newer one comes. It holds, in this order:
 - From AGENT.md: section 1 (talking with the user), word for word.
 - From learning/profile.md: the user's language and name, how to talk with
   them, words with a special meaning, plain words that are fine to use, where
-  finished designs go and what the user calls that place, the default sizes
-  and number of options, and the helper's name with the wording for sending
+  finished designs go and what the user calls that place, the default sizes,
+  the widest a design may be on the film, the number of options, and the helper's name with the wording for sending
   the user to them.
 - From learning/lessons.md: only the taste lessons and those about what to ask
   or when to show, not the how-to lessons about tools.

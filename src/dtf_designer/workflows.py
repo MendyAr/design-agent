@@ -261,6 +261,7 @@ def finish(
     size_cm: Optional[Tuple[float, float]] = None,
     dpi: int = 300,
     grow_only: bool = False,
+    film_check: bool = True,
 ) -> Path:
     """Crop to the design + `padding` px, save as `<outdir>/<name>.png`.
 
@@ -270,9 +271,11 @@ def finish(
     never shrink a design that is already bigger. Without it the pixels are kept and the
     file is tagged `dpi`. Never overwrites: if the name is taken it raises, so
     the caller picks a different name. The margins are measured again after
-    saving.
+    saving. If both sides are wider than the user's film takes
+    (settings.film_max_cm), it raises before saving; `film_check=False` skips
+    that, for designs not printed on the film.
     """
-    from .settings import ready_dir
+    from .settings import film_max_cm, ready_dir
 
     target_dir = Path(outdir) if outdir else ready_dir()
     if not outdir:
@@ -299,6 +302,12 @@ def finish(
             tight = _op("print_resize", tight, width_cm=w_cm, height_cm=h_cm, dpi=dpi, pad=False)
         # resampling can leave faint edge pixels: crop again to the design
         tight = _op("autocrop", tight, alpha_threshold=alpha_threshold, padding=0)
+    limit = film_max_cm() if film_check else None
+    h_cm, w_cm = (n / dpi * 2.54 for n in tight.shape[:2])
+    if limit and min(w_cm, h_cm) > limit + 0.05:  # 0.05 cm: rounding to whole pixels
+        fit = f"--size {limit:g} 0" if w_cm <= h_cm else f"--size 0 {limit:g}"
+        raise ValueError(f"finish: {w_cm:.1f} x {h_cm:.1f} cm does not fit the film: one side must be at most "
+                         f"{limit:g} cm. Not saved. Largest that fits: {fit}")
     out = pad(tight, padding)
     save_rgba(out, target, dpi=(dpi, dpi))
 
