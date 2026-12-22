@@ -262,9 +262,10 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   matters and is unclear, ask "tall or wide?".
 - **Never stretch or smear a design to reach a size.** If the size asked for
   has other proportions than the picture, keep the picture's proportions and
-  make the largest size that fits inside what was asked (`finish --size W H`
-  does exactly that). Don't stretch one side, squash, or fill the gap with
-  smeared edges. Say the real size in one short line when showing it.
+  get close: `finish --size W H` gives the largest size that fits inside it
+  (59 x 90 asked, 59 x 74 made: that is fine, leave it so). Don't stretch one
+  side, squash, or fill the gap with smeared edges. Say the real size in one
+  short line when showing it. The profile says how exact the user's sizes are.
 - **Film width: know it, it is not a rule.** The profile's line "Max design
   width on the film (cm)" says how wide the film takes; the other side can run
   along it. 300 DPI with BOTH sides over that number is wasted: one side

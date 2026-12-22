@@ -173,3 +173,9 @@ def test_film_width_is_a_hint_and_never_stops_a_design(monkeypatch, tmp_path, ca
 
     assert "NOTE" in (out := run("big", "12", "0")) and "--size 0 5" in out
     assert "NOTE" not in run("along", "0", "5")  # 7.5 x 5: the long side runs along the film
+
+
+def test_size_with_other_proportions_never_stretches(tmp_path):
+    out = finish(_art(tmp_path), "fit", tmp_path, size_cm=(10, 10))  # art is 3:2
+    h, w = (n - 2 for n in load_rgba(out).shape[:2])
+    assert abs(w - 1181) <= 2 and abs(w / h - 1.5) < 0.01
