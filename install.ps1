@@ -134,7 +134,6 @@ if (-not $git) {
         $token = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)).Trim()
         if ($token) {
             git remote set-url origin ($RepoUrl -replace '^https://', "https://git:$token@")
-            git config credential.helper ''
             Ok "new key saved"
         }
     }
@@ -148,7 +147,6 @@ if (-not $git) {
     $url = if ($token) { $RepoUrl -replace '^https://', "https://git:$token@" } else { $RepoUrl }
     git init -q -b main
     git remote add origin $url
-    if ($token) { git config credential.helper '' }
     git fetch -q origin main
     if ($LASTEXITCODE -eq 0) {
         # Files in .gitignore (.env, settings.json, learning, library, temp) are not touched.
