@@ -1,0 +1,6 @@
+# Line endings: GitHub always holds LF, whatever each PC's git settings are, so
+# a difference in line endings alone never counts as a change.
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.mcpb binary
