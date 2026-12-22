@@ -2,7 +2,8 @@
 
 Do this after design-tools is installed and Claude Desktop restarted. Make a
 test Claude project with agent/project-instructions.md pasted in and a filled
-learning/profile.md. Write as the user would, in their language. After each
+learning/profile.md (a project with a main chat and threads: SETUP.md steps 9-14).
+Write as the user would, in their language. After each
 one, check: replies are plain with nothing technical, it showed the design and
 waited for your OK, the saved file in Downloads is transparent with a 1 px
 margin, 300 DPI and a simple name, and learning/history.md got a line.
@@ -13,4 +14,5 @@ margin, 300 DPI and a simple name, and learning/history.md got a line.
 4. "show me a few styles of a heart with the word forever" (several options, saves only the one you pick).
 5. A low-quality screenshot: "make this sharp and clean for printing" (upscale + bg removal).
 6. Say "the outline is too thick" after test 1 and check learning/lessons.md gets a lesson.
-7. From your phone, with Claude Desktop open: repeat test 1. [Open: how a photo from the phone reaches the PC.]
+7. From your phone, with Claude Desktop open: repeat test 1, with a photo from the phone.
+8. In a project with a main chat and threads, also check: the picture itself appears in the main chat, your "yes" there is what makes the thread save, nothing mentions threads or tools, a second request on the same topic goes to the same thread, and after test 6 learning/lessons.md on the PC has the lesson.

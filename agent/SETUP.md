@@ -2,11 +2,14 @@
 
 For the helper who installs it on the user's Windows PC. About 30 minutes.
 The user does nothing technical: you do every step below.
-Updated 21 Dec 2026.
+Updated 22 Dec 2026.
 
 ## Before you go
 
-1. The user's Claude account has **Claude Pro**.
+1. The user's Claude account has **Claude Pro**, and **Projects** shows in the sidebar of
+   the **Code** tab in Claude Desktop (maybe under **More**). It is a beta that is still
+   rolling out: if it is missing, join the waitlist (claude.com/form/projects) and use an
+   ordinary chat project meanwhile (see "Only if needed").
 2. A **fal.ai** account with credit and **auto top-up** on (fal.ai/dashboard/billing),
    and an API key (fal.ai/dashboard/keys). Keep the key for step 6. Never paste it in a chat.
    Optional: a second key with the **BILLING** preset, so the agent can tell what each
@@ -54,22 +57,44 @@ Updated 21 Dec 2026.
 
 ## In Claude
 
-9. Create a project (for example "Designs", in the user's language) and paste the one
-   line in `agent\project-instructions.md` (below the first line) into its instructions.
-   It never needs changing: the real rules are in `agent\rules.md`, which updates bring.
-   Don't add any older "dtf-designer" skills to this account.
-10. **No profile on GitHub yet?** In that project write `setup`. The agent asks you about the user
-    one question at a time and saves the answers on this PC.
+The user talks with one main chat. It hands the work to threads, and only a **thread
+connected to the Design Agent folder** can use the Design Tools; the main chat never can.
+So the folder has to be offered to Claude and approved once.
+
+9. **Offer the folder.** In Claude Desktop: Settings > **Claude Code** (or **Code**):
+   - **Use Remote Control from your phone and other devices**: choose **Continue and
+     start new sessions** (or turn the Remote Control switch on, if that is what you see).
+   - Under **Folders**, **Add folder** and pick the Design Agent folder.
+   - **Keep computer awake for Claude Code**: **While Remote Control is on**.
+10. **Create the project in the Code tab** (not in the Chat tab): **Code** > **Projects** >
+    **New project**. Name it in the user's language (for example "Designs"). If there is a
+    **Project coordinator** switch, leave it on. No repository is needed.
+11. **Paste the instructions.** Gear at the top of the project > **General** > **Project
+    instructions**: paste everything in `agent\project-instructions.md` below its first
+    line. They reach only threads started afterwards, so do this before the first request.
+    Don't add any older "dtf-designer" skills to this account.
+12. **Approve the folder.** In the project write: "refresh". A thread starts, and a card
+    asks to allow a folder on the computer: pick the Design Agent folder and allow it. Then
+    open the project's settings > **Environment** and make sure the folder is listed under
+    **Folders Claude can use without asking**, so the user never sees that card.
+13. **No profile on GitHub yet?** In the project write `setup`. The main chat asks you about
+    the user one question at a time, and a thread saves the answers on this PC.
 
 ## Check (in that project)
 
-11. Ask: "read learning/profile.md and tell me in one line who you work for and where
-    finished designs go". It must answer from the profile.
-12. Send a design and ask, in the user's language, for a white outline around it. Expect a
-    reply only in that language, a preview, and the file saved only after you say it's good.
-    If any permission question appears, choose Always allow.
-13. Do step 12 again from the user's **phone** (Claude app, same account, PC on and
-    Claude Desktop open).
+14. Write: "refresh, then tell me in one line who you work for and where finished designs
+    go". The answer must match the profile. If not:
+    - it says it has no Design Tools: the main chat tried by itself, or the thread is not
+      connected to the folder. Check the pasted instructions (step 11), then steps 9 and 12,
+      and ask again in a new request.
+    - the folder is connected but the tools are missing: the extension must show **Running**
+      (step 8). Close Claude Desktop fully (also from the tray) and open it again.
+15. Send a design and ask, in the user's language, for a white outline around it. Expect,
+    all in the **main chat**: a reply only in that language, the picture itself, and the
+    file saved only after you say it's good. If any permission question appears (look
+    inside the thread too), choose the option that always allows it.
+16. Do step 15 again from the user's **phone** (Claude app, same account, same project, PC
+    on and Claude Desktop open).
 
 ## Afterwards
 
@@ -80,7 +105,9 @@ Updated 21 Dec 2026.
   GitHub), run `update.bat` on your PC, then `update.bat` on the user's PC. If both sides
   changed the same line of the profile, the one that reached GitHub first wins; lessons
   and history keep both sides' lines. Every version stays in the repository's history.
-- Claude Desktop must stay open on the PC for phone requests to reach it.
+- **After an update, or after changing the profile, write "refresh" in the project.** The
+  main chat works from a copy of the rules and the profile, and this renews it.
+- Claude Desktop must stay open on the PC, and the PC awake, for requests to reach it.
 - **Back up** the library now and then (the profile is backed up on GitHub by every update).
 - Temporary files (everything in `temp`) are deleted by themselves after 30 days,
   and shrunk 2 days after the last work on a design. `temp` never holds more than about
@@ -89,6 +116,9 @@ Updated 21 Dec 2026.
 
 ## Only if needed
 
+- **An ordinary chat project instead** (no main chat and threads): create the project in the
+  Chat tab and paste the same instructions. Steps 9 and 12 are not needed there; the chat
+  uses the Design Tools directly and reads the profile itself, so "refresh" isn't either.
 - **install.bat failed:** install Python from python.org (tick "Add to PATH"), run
   `py -m pip install -r requirements.txt`, copy `.env.example` to `.env` and put the key
   after `FAL_KEY=`, copy `settings.example.json` to `settings.json` and set `ready_dir`
