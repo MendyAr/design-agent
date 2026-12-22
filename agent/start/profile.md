@@ -18,7 +18,7 @@ Replace every TODO. Ask the helper one question at a time.
 - Other people the user may be pointed to, if any: TODO
 
 ## Their printing
-- Printer / film width (one side of a design must fit): TODO (default 80 cm)
+- Max design width on the film (cm): TODO (only the number, read by the tools: the film width minus the margin their printing preset keeps)
 - Usual sizes and what their words for sizes mean: TODO
 - Default size when none given: TODO (default 20 x 20 cm)
 

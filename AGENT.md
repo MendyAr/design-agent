@@ -260,9 +260,21 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   so the design itself is that size at 300 DPI. The output line shows the
   final px and cm; check it. Width/height order is easy to mix up: if it
   matters and is unclear, ask "tall or wide?".
-- One side must fit the printer's film width (profile; default ~80 cm
-  **[GUESS]**). If they ask for more on both sides, ask which side may be
-  smaller.
+- **Never stretch or smear a design to reach a size.** If the size asked for
+  has other proportions than the picture, keep the picture's proportions and
+  get close: `finish --size W H` gives the largest size that fits inside it
+  (59 x 90 asked, 59 x 74 made: that is fine, leave it so). Don't stretch one
+  side, squash, or fill the gap with smeared edges. Say the real size in one
+  short line when showing it. The profile says how exact the user's sizes are.
+- **Film width: know it, it is not a rule.** The profile's line "Max design
+  width on the film (cm)" says how wide the film takes; the other side can run
+  along it. 300 DPI with BOTH sides over that number is wasted: one side
+  won't fit, the design gets scaled down in the print program, and the extra
+  detail (and paid upscaling) bought nothing. So don't generate, enlarge or
+  `upscale` past what gives the shorter side that number at 300 DPI, unless
+  more is asked for on purpose. `finish` prints a
+  `NOTE` when a design is past it; the file is saved and fine to deliver, so
+  don't redo it. No number in the profile = don't assume one.
 - **No size given:** if lessons say what size they usually want for this kind
   of design, use it. Otherwise, when you ask anything anyway, or for a new
   design, ask one simple question about the print size in cm. Learn what

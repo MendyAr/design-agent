@@ -250,6 +250,19 @@ def measure_margins(arr: np.ndarray, alpha_threshold: int = 10) -> Tuple[int, in
 # it, to the user's Downloads folder (settings.ready_dir()).
 
 
+def film_note(w_cm: float, h_cm: float) -> Optional[str]:
+    """A hint, never a stop: both sides are bigger than the user's film takes, so
+    the design will be scaled down before printing and the extra pixels are wasted."""
+    from .settings import film_max_cm
+
+    limit = film_max_cm()
+    if not limit or min(w_cm, h_cm) <= limit + 0.05:  # 0.05 cm: margin and rounding
+        return None
+    fit = f"--size {limit:g} 0" if w_cm <= h_cm else f"--size 0 {limit:g}"
+    return (f"both sides are over the {limit:g} cm the film takes, so it will be scaled down to print and "
+            f"the extra pixels add nothing. Enough next time: {fit}")
+
+
 def finish(
     image: PathLike,
     name: str,

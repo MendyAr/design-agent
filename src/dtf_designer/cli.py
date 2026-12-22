@@ -352,6 +352,10 @@ def _main(argv: List[str] | None = None) -> int:
         with _Im.open(out) as im:
             w, h = im.size
         print(f"OK  finish  ->  {out}  ({w}x{h} px = {w/a.dpi*2.54:.1f} x {h/a.dpi*2.54:.1f} cm at {a.dpi} DPI)")
+        from .workflows import film_note
+        note = film_note(w / a.dpi * 2.54, h / a.dpi * 2.54)
+        if note:
+            print(f"NOTE  {note}")
         from . import costs
         try:
             costs.record_design(out.stem, str(out), a.image)

@@ -135,3 +135,47 @@ def test_ready_dir_defaults_to_downloads(monkeypatch, tmp_path):
     from dtf_designer import settings
     monkeypatch.setattr(settings, "load_settings", lambda path=None: {"downloads_dir": str(tmp_path)})
     assert settings.ready_dir() == tmp_path
+
+
+# --- film width -------------------------------------------------------------
+
+def _film(monkeypatch, tmp_path, line, conf=None):
+    from dtf_designer import settings
+    profile = tmp_path / "profile.md"
+    profile.write_text(f"## Their printing\n{line}\n- Default size: 20 x 20 cm\n", encoding="utf-8")
+    monkeypatch.setattr(settings, "PROFILE_FILE", profile)
+    monkeypatch.setattr(settings, "load_settings", lambda path=None: conf or {})
+    return settings
+
+
+@pytest.mark.parametrize("line, conf, expected", [
+    ("- Max design width on the film (cm): 59", None, 59),
+    ("- **Max design width on the film (cm):** 58,5 (note)", None, 58.5),
+    ("- Max design width on the film (cm): 59", {"film_max_cm": 40}, 40),
+    ("- Max design width on the film (cm): TODO (film is 60)", None, None),
+    ("- something else 80 cm", None, None),
+])
+def test_film_limit_comes_from_profile_or_settings(monkeypatch, tmp_path, line, conf, expected):
+    assert _film(monkeypatch, tmp_path, line, conf).film_max_cm() == expected
+
+
+def test_film_width_is_a_hint_and_never_stops_a_design(monkeypatch, tmp_path, capsys):
+    from dtf_designer import cli, costs
+    _film(monkeypatch, tmp_path, "- Max design width on the film (cm): 5")
+    monkeypatch.setattr(costs, "record_design", lambda *a, **k: None)
+    src = str(_art(tmp_path))  # 30x20 px, so 3:2
+
+    def run(name, *size):
+        assert cli.main(["finish", src, "--name", name, "-o", str(tmp_path), "--no-library",
+                         "--size", *size]) == 0
+        assert (tmp_path / f"{name}.png").exists()
+        return capsys.readouterr().out
+
+    assert "NOTE" in (out := run("big", "12", "0")) and "--size 0 5" in out
+    assert "NOTE" not in run("along", "0", "5")  # 7.5 x 5: the long side runs along the film
+
+
+def test_size_with_other_proportions_never_stretches(tmp_path):
+    out = finish(_art(tmp_path), "fit", tmp_path, size_cm=(10, 10))  # art is 3:2
+    h, w = (n - 2 for n in load_rgba(out).shape[:2])
+    assert abs(w - 1181) <= 2 and abs(w / h - 1.5) < 0.01
