@@ -498,7 +498,11 @@ dtf cut-file IMG --name "<short simple name>" --size W_CM H_CM --preview temp/<j
      more than one red line, raise the offset until the plate is one piece;
    - many of the same → `--copies N`, plus `--sheet-width CM` if
      `laser_width_cm` is not in settings.json.
+   Fringe, fur or loose threads: `--smooth 1.5`, so the cut runs around the
+   body and not around every thread.
    Photo or busy background: remove the background first (section 3).
+   Sharp enough: about 60 picture pixels per cm of the finished piece keeps
+   clean art within ~0.1 mm; below 30 the edges drift.
    Screenshot or tiny picture: `upscale` first when the command warns.
 3. **Check the preview yourself**, then show it: right parts, no crumbs, no
    missing holes, thin bridges that would break. Red = cut, blue = engrave.

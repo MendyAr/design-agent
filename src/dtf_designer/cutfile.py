@@ -252,6 +252,8 @@ def build(image: PathLike, size_cm: Optional[Tuple[float, float]] = None, source
         raise ValueError("cut-file: nothing left to cut; the shape is smaller than --min-mm")
     ax0, ay0, ax1, ay1 = _bounds(art)
     fix = want / (ax1 - ax0, ay1 - ay0)[tight]  # exact size: smoothing shaves a hair off tips
+    if offset_mm or not (w_cm or h_cm) or abs(fix - 1) > 0.03:
+        fix = 1.0  # must sit on the print, or smoothing took off whole hairs: keep the scale
     lines: List[Line] = []
     if offset_mm:
         sd = cv2.GaussianBlur(_signed_distance(grid), (0, 0), max(0.15 / mm, 1.0))

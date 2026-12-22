@@ -124,6 +124,16 @@ def test_specks_are_dropped(tmp_path):
     assert len(lines) == 2 and info["dropped"] == 2
 
 
+def test_smoothing_hairs_away_keeps_the_scale(tmp_path):
+    p = _ring(tmp_path)
+    arr = np.array(Image.open(p))
+    arr[249:251, 40:560, 3] = 255         # hairs sticking out 60 px on both sides
+    Image.fromarray(arr, "RGBA").save(p)
+    for offset in (0, 2):                 # 520 px = 52 mm, the disc stays 40 mm
+        lines, _ = cutfile.build(p, (5.2, 0), offset_mm=offset, smooth_mm=1.0, holes=False)
+        assert np.ptp(lines[0].points[:, 1]) == pytest.approx(40 + 2 * offset, abs=0.3)
+
+
 def test_mirror(tmp_path):
     arr = np.zeros((200, 300, 4), np.uint8)
     arr[20:180, 20:60, 3] = 255
