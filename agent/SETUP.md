@@ -116,6 +116,27 @@ So the folder has to be offered to Claude and approved once.
 
 ## Only if needed
 
+- **A second computer** (the user says "save it on the new computer"). Both must be on the
+  same network. Windows does the work; nothing of the agent is installed there.
+  On the **second computer**:
+  1. Settings > Network & internet > Ethernet: **Private network**. Then Advanced network
+     settings > Advanced sharing settings: under Private networks turn on **Network
+     discovery** and **File and printer sharing**; under All networks leave **Password
+     protected sharing on**.
+  2. Add a separate local user with a password, only for this (Settings > Accounts > Other
+     users > Add account > no sign-in information > without a Microsoft account), for
+     example `designs`. An account without a password can't connect over the network.
+  3. Right-click the **Downloads** folder > Show more options > **Give access to** >
+     **Specific people**: add that user with **Read/Write**, then Share. Copy the network
+     path Windows shows (it may be longer than `\\PC-NAME\Downloads`).
+
+  On the **agent's computer**, signed in as the user Claude runs under:
+  4. Paste that path into File Explorer. Sign in as `PC-NAME\designs` with its password and
+     tick **Remember my credentials**.
+  5. In the Design Agent folder: `py dtf.py send --set new "<the path>"`. It writes a test
+     file there first and says OK or what is wrong. Add to the profile what the user calls
+     that computer, and write "refresh" in the project.
+  6. Restart both computers and run `py dtf.py send --check`: it must still say OK.
 - **An ordinary chat project instead** (no main chat and threads): create the project in the
   Chat tab and paste the same instructions. Steps 9 and 12 are not needed there; the chat
   uses the Design Tools directly and reads the profile itself, so "refresh" isn't either.

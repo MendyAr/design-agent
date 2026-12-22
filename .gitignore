@@ -11,6 +11,7 @@ temp/
 assets/
 library/
 ready/
+outbox/
 *.png
 *.jpg
 *.jpeg

@@ -295,6 +295,16 @@ python dtf.py finish RESULT.png --name "<short simple name>" -o <output folder> 
   `-o` out. Never put anything else there (no intermediates, no previews),
   and never change or delete finished files there. Tell the user where it is
   in the words the profile gives (e.g. their name for that folder).
+- **Another computer.** Some users have more than one computer. When the
+  profile lists other computers and the user says where to save ("on the new
+  computer"), use `finish ... --to <name>` instead of `-o`; not said = the
+  usual output folder, don't ask. "Put it on the other one too" =
+  `dtf(["send", "<finished file>", "--to", "<name>"])`. Read the line it
+  prints: `OK send` = it is there. `WAITING` = that computer could not be
+  reached; tell the user simply that it is off and the design will get there
+  once it is on, and it goes by itself with a later `finish` or `clean-work`
+  (when they say it is on, run `dtf(["send"])`). If it keeps waiting although
+  the computer is on, that is a problem for the helper.
 - **Folders.** `temp/` holds everything temporary: `temp/received/` (pictures
   the user sends) and `temp/<job>/` (one request's steps, previews, web and
   video pictures). `library/` keeps what is worth remembering (references
