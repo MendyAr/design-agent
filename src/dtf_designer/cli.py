@@ -22,6 +22,13 @@ Subcommands:
                            Final touch: crop to the design with a 1 px margin
                            and save as DIR/NAME.png (DIR defaults to ready_dir
                            in settings.json, else the project's ready folder). Never overwrites.
+                           --to COMPUTER instead of -o: save it on another
+                           computer on the network (see send).
+  send [FILE ... --to COMPUTER]
+                           Copy finished files to another computer's folder
+                           (named in settings.json); without FILE, send what is
+                           still waiting for a computer that was off.
+                           --check, --set NAME FOLDER: setup.
   cut-file IMG --name NAME [--size W_CM H_CM] [-o DIR]
                            Picture -> file for the laser-cutting program (DXF in
                            true mm; red = cut, blue = engrave). Lines only: a
@@ -61,8 +68,8 @@ from .manifest import manifest_json
 from .registry import all_operations, get
 from .runner import coerce_params, run_operation
 from .settings import resolve_texture
-from .workflows import ai_upscale, clean_work, finish, pdf_to_png, underbase_set
-from . import fal_api, storage
+from .workflows import ai_upscale, clean_name, clean_work, finish, pdf_to_png, underbase_set
+from . import fal_api, send, storage
 from .refs_cli import REFS_COMMANDS, library_parser, refs_main, video_parser, web_search_parser
 
 
@@ -100,6 +107,9 @@ def _finish_parser() -> argparse.ArgumentParser:
     p.add_argument("image")
     p.add_argument("--name", required=True, help="Short file name, e.g. a simple Hebrew description")
     p.add_argument("-o", "--outdir", default=None, help="Output folder (default: ready_dir in settings.json)")
+    p.add_argument("--to", default=None, metavar="COMPUTER",
+                   help="Save on another computer on the network (a name from settings.json) instead of -o; "
+                        "if it is off, the design waits here and goes later by itself")
     p.add_argument("--pad", type=int, default=1, help="Transparent margin in px (default 1)")
     p.add_argument("--alpha-threshold", type=int, default=10, help="Alpha at/below this counts as empty")
     p.add_argument("--preview", default=None, help="Also save a flattened preview PNG here")
@@ -155,6 +165,8 @@ WORKFLOWS = {
                   "white-ink underbase variants.", _underbase_parser),
     "finish": ("Final touch: crop to the design with a 1 px transparent margin (verified) and save "
                "as <outdir>/<name>.png under a short simple name. Never overwrites.", _finish_parser),
+    "send": ("Copy finished files to another computer on the local network, or send what still waits for "
+             "one that was off. Never overwrites.", send.parser),
     "upscale": ("AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: "
                 "edge colours are spread under transparent pixels first, the alpha is resized back.",
                 lambda: _upscale_parser()),
@@ -344,6 +356,14 @@ def main(argv: List[str] | None = None) -> int:
         return 2
 
 
+def _send_waiting() -> None:
+    try:
+        for line in send.report(send.send_waiting()):
+            print(line)
+    except Exception as exc:  # the file itself stays safe in outbox/
+        print(f"WARNING  send failed: {exc}")
+
+
 def _main(argv: List[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -384,7 +404,15 @@ def _main(argv: List[str] | None = None) -> int:
 
     if command == "finish":
         a = _finish_parser().parse_args(argv[1:])
-        out = finish(a.image, a.name, a.outdir, padding=a.pad, alpha_threshold=a.alpha_threshold,
+        if a.to and a.outdir:
+            raise ValueError("finish: use --to or -o, not both")
+        outdir = a.outdir
+        if a.to:
+            there = send.folder_of(a.to) / f"{clean_name(a.name)}.png"
+            if not send.problem(there.parent) and there.exists():
+                raise ValueError(f"finish: name already taken on computer {a.to!r}, choose another: {there.name}")
+            outdir = send.outbox(a.to)
+        out = finish(a.image, a.name, outdir, padding=a.pad, alpha_threshold=a.alpha_threshold,
                      preview=a.preview, preview_color=a.preview_color,
                      size_cm=tuple(a.size) if a.size else None, dpi=a.dpi,
                      grow_only=a.grow_only)
@@ -392,20 +420,26 @@ def _main(argv: List[str] | None = None) -> int:
         with _Im.open(out) as im:
             w, h = im.size
         print(f"OK  finish  ->  {out}  ({w}x{h} px = {w/a.dpi*2.54:.1f} x {h/a.dpi*2.54:.1f} cm at {a.dpi} DPI)")
+        from .workflows import film_note
+        note = film_note(w / a.dpi * 2.54, h / a.dpi * 2.54)
+        if note:
+            print(f"NOTE  {note}")
+        final = there if a.to else out
         from . import costs
         try:
-            costs.record_design(out.stem, str(out), a.image)
+            costs.record_design(out.stem, str(final), a.image)
         except Exception as exc:
             print(f"WARNING  cost ledger not written: {exc}")
         if not a.no_library:
             from . import library as lib
             try:
                 e = lib.add(out, "design", out.stem, tags=a.tags, recipe=a.recipe,
-                            source=f"made from {a.image}", liked=True, final=out,
+                            source=f"made from {a.image}", liked=True, final=final,
                             before_dots=storage.before_dots(a.image))
                 print(f"OK  library  ->  design #{e['id']} kept in {lib.library_dir()}")
             except Exception as exc:  # the design itself is saved; the library copy is a bonus
                 print(f"WARNING  library copy failed: {exc}")
+        _send_waiting()
         if a.preview:
             storage.note("preview", a.preview, [a.image])
         try:  # what is worth keeping for a later change stays, see storage.py
@@ -465,7 +499,11 @@ def _main(argv: List[str] | None = None) -> int:
         removed = clean_work(days)
         print(f"OK  clean-work  ->  removed {len(removed)} file(s) older than {days:g} days from temp")
         print(f"OK  clean-work  ->  {storage.report(storage.tidy())}")
+        _send_waiting()
         return 0
+
+    if command == "send":
+        return send.main(argv[1:])
 
     if command == "rebuild":
         if len(argv) != 2:
@@ -510,7 +548,7 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "costs":
         return _costs_main(argv[1:])
 
-    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | upscale | cut-file | clean-work | rebuild | "
+    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | cut-file | clean-work | rebuild | "
           "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 

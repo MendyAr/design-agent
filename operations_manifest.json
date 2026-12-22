@@ -1462,7 +1462,7 @@
     {
       "name": "finish",
       "summary": "Final touch: crop to the design with a 1 px transparent margin (verified) and save as <outdir>/<name>.png under a short simple name. Never overwrites.",
-      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] [--tags TAGS] [--recipe RECIPE] [--no-library] image",
+      "usage": "python dtf.py finish [-h] --name NAME [-o OUTDIR] [--to COMPUTER] [--pad PAD] [--alpha-threshold ALPHA_THRESHOLD] [--preview PREVIEW] [--preview-color PREVIEW_COLOR] [--size W_CM H_CM] [--dpi DPI] [--grow-only] [--tags TAGS] [--recipe RECIPE] [--no-library] image",
       "options": [
         {
           "flags": [
@@ -1484,6 +1484,13 @@
             "--outdir"
           ],
           "help": "Output folder (default: ready_dir in settings.json)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--to"
+          ],
+          "help": "Save on another computer on the network (a name from settings.json) instead of -o; if it is off, the design waits here and goes later by itself",
           "default": null
         },
         {
@@ -1554,6 +1561,41 @@
             "--no-library"
           ],
           "help": "Don't add a copy to the reference library",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "send",
+      "summary": "Copy finished files to another computer on the local network, or send what still waits for one that was off. Never overwrites.",
+      "usage": "python dtf.py send [-h] [--to TO] [--set NAME FOLDER] [--check] [files ...]",
+      "options": [
+        {
+          "flags": [
+            "files"
+          ],
+          "help": "finished files to copy there; none = send what is waiting",
+          "default": null
+        },
+        {
+          "flags": [
+            "--to"
+          ],
+          "help": "computer name from settings.json",
+          "default": null
+        },
+        {
+          "flags": [
+            "--set"
+          ],
+          "help": "setup: name a computer and its shared folder (tested before it is saved)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--check"
+          ],
+          "help": "list the computers and whether each can be reached now",
           "default": false
         }
       ]
