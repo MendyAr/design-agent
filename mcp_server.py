@@ -28,6 +28,7 @@ from dtf_designer.settings import (  # noqa: E402
 
 from dtf_designer.storage import as_png, resolve_input  # noqa: E402
 
+CUT_EXT = {".dxf", ".plt", ".svg"}  # made by cut-file for the laser program
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".pdf"}
 
 mcp = FastMCP(
@@ -107,7 +108,7 @@ def dtf(args: List[str]) -> str:
 @mcp.tool()
 def list_files(where: str = "downloads", pattern: str = "*", newest_first: bool = True,
                limit: int = 30) -> str:
-    """List image files in a folder: downloads, received, temp, ready, textures, library or project.
+    """List image and laser-cut files in a folder: downloads, received, temp, ready, textures, library or project.
 
     Also accepts a sub-folder path inside one of those. Shows size and modified time.
     """
@@ -115,7 +116,7 @@ def list_files(where: str = "downloads", pattern: str = "*", newest_first: bool 
     base = folders[where] if where in folders else _resolve(where)
     if not base.is_dir():
         return f"{base}\n(folder does not exist yet)"
-    files = [p for p in base.glob(pattern) if p.is_file() and p.suffix.lower() in IMAGE_EXT]
+    files = [p for p in base.glob(pattern) if p.is_file() and p.suffix.lower() in IMAGE_EXT | CUT_EXT]
     files.sort(key=lambda p: p.stat().st_mtime, reverse=newest_first)
     from datetime import datetime
     lines = [f"{base}"]

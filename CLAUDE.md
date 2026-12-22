@@ -27,6 +27,7 @@ than improvising.
    python dtf.py sheet IMG [IMG ...] -o OUT
    python dtf.py video LINK|FILE -o DIR [-n 8] [--every 0.2]
    python dtf.py library add|find|list|show|update|use|remove|import ...
+   python dtf.py cut-file <IMG> --name NAME [--size W_CM H_CM] [-o DIR]
    python dtf.py finish <PNG> --name NAME [-o DIR] [--size W_CM H_CM [--grow-only]] [--dpi 300] [--pad 1] [--preview PATH]
    ```
    Param types: `int`, `float`, `bool` (`true`/`false`; bare `--flag` = true),
@@ -58,6 +59,7 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `temp/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
 | design from a video / "the shirt in this TikTok" | `video LINK -o DIR [-n 8]` — downloads the video (yt-dlp: TikTok, Instagram, YouTube, Facebook …; or a local video file) and saves the N sharpest frames spread over it as 01.png… + numbered `sheet.png` with times. Then `run crop` the design, fal kontext flat redraw on green, `green_to_alpha`, `upscale` (AGENT.md section 7). |
 | cut a rectangle out of a photo / frame | `run crop --left L --top T --right R --bottom B` (percent of width/height) |
+| laser: "make me a cut file", cut this shape / letters / flower parts | `cut-file IMG --name N --size W_CM H_CM --preview temp/<job>/cut.png` → DXF for RDWorks (also `--format dxf,plt,svg`), true mm, closed lines, red = cut, blue = engrave. `--source lines` for a line drawing (each closed area = one part) · `--offset MM` cut around a printed design · `--offset MM --engrave` design engraved, one cut around it · `--copies N --gap MM --sheet-width CM` rows of copies · `--mirror` for film printed mirrored. Needs a transparent PNG or a plain background. Never holds power or speed: a person sets those and runs the laser. See AGENT.md section 8. |
 | show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
 | "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
 | what did it cost / cost per design / monthly cost | `costs [--by design\|job\|day\|month\|model] [--since YYYY-MM-DD] [--until ...]` — every billed fal call (`fal`, `upscale`) is logged in `learning/costs.jsonl` with a free price estimate made before the call and its fal request id; `costs` (or `costs sync`) then reads the real charge from fal billing (needs `FAL_BILLING_KEY` in `.env`, a key with the BILLING preset; charges may appear late). `finish` links each design to its `temp/<job>` folder, so a design's cost = that job's calls. `costs list` = every call. |
@@ -113,6 +115,7 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
 
 ## Conventions
 
+- `laser_width_cm` in `settings.json` (optional) = widest row the laser takes, used by `cut-file`.
 - Machine-specific folders (pattern references, the DTF Ready folder) live only
   in `settings.json` next to `dtf.py`. Never write a laptop path anywhere else;
   on another computer only that file changes.
