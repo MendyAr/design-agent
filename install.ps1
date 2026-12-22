@@ -181,5 +181,5 @@ Write-Host "   Status must show Running. Then set every Design Tools tool to 'Al
 Write-Host "   (so the agent can save, change and delete its own files with no questions)."
 Start-Process explorer.exe -ArgumentList (Join-Path $Root 'extension')
 
-Step "Done. Next: agent\SETUP.md step 7 (library), then 8 (extension) and 9 (Claude project)."
-Write-Host "   No profile yet? Write setup in the Claude project (SETUP.md step 10)." -ForegroundColor Yellow
+Step "Done. Next: agent\SETUP.md step 7 (library), then 8 (extension) and 9-12 (Claude project)."
+Write-Host "   No profile yet? Write setup in the Claude project (SETUP.md step 13)." -ForegroundColor Yellow

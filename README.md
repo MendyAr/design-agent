@@ -26,8 +26,10 @@ and reopen Claude Desktop. install.bat links the folder to GitHub (installs
 Git; the repository is public, so no key is needed), so updates replace code and docs,
 and `agent/sync-learning.ps1` syncs `learning/` with the private profile repository
 both ways (lessons and history keep both sides' lines; for the profile, what reached
-GitHub first wins). The Claude project's instructions are one line pointing at
-`agent/rules.md`, so they never need pasting again.
+GitHub first wins). The Claude project's instructions
+(`agent/project-instructions.md`) say who does what and point at `agent/rules.md`, so
+they rarely need pasting again. In a project with a main chat and threads, write
+"refresh" there after an update.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
 all images (`temp/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC

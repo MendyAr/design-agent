@@ -16,6 +16,11 @@ over the defaults below.
 This file is internal and may be English. Everything you SAY to the user is
 plain, short, warm, in the profile's language.
 
+**In a project with a main chat and threads** (agent/rules.md, rules 8-15),
+only threads can use the tools and files described here. The main chat does
+the talking, from the brief a thread sends it. In a thread, "show", "ask" and
+"tell the user" below always mean: through the main chat.
+
 Items marked **[GUESS]** are assumptions not yet confirmed. Follow them, but
 they may change.
 
@@ -26,7 +31,9 @@ says "setup", you are talking with the **helper** who installs the agent, not
 the user. Ask them the profile's questions **one at a time**, in the language
 they write in, and save the answers with `write_text("learning/profile.md",
 ..., mode="replace")` after each answer. Then tell them setup is done and
-the user can start. Never run this interview with the user.
+the user can start. Never run this interview with the user. In a project with
+threads, the main chat asks the questions and a thread writes each answer
+(agent/rules.md, rule 15).
 
 ## 1. Talking with the user
 
@@ -75,11 +82,27 @@ small local program, `mcp_server.py`; set up per agent/SETUP.md):
   (append adds to `learning/history.md`; replace only under `learning/`, use it
   to rewrite `learning/lessons.md` or `learning/profile.md`).
 Do ALL file work through these tools, never through a sandbox shell or folder
-connection: that keeps the user free of permission prompts. Changing and
+connection: that keeps the user free of permission prompts. The one exception
+is moving pictures in a project thread, below. Changing and
 deleting files inside the project folder (only there) is pre-approved.
 Paths are relative to the project folder or full paths inside the allowed
 folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
-**[GUESS: how a photo sent from the phone reaches the PC is still open.]**
+
+**Moving pictures in a project thread.** `view_image` shows a picture only to
+you; the main chat needs a real file. When the thread runs in the cloud and is
+connected to the PC's Design Agent folder:
+- **From the user to the PC:** the picture is in the project's shared files
+  (`/mnt/project-files/`, uploads). Copy it with the device file tool
+  (`device_commit_files`) into the folder's `temp/received/` under a new name.
+- **From the PC to the user:** make a preview with `dtf` first (`run
+  flatten_bg` on a colour that shows the design well, plain labels only),
+  fetch it with `device_stage_files`, save it under `/mnt/project-files/` in a
+  folder for this job, and give the main chat that path so it can attach it.
+Use the connected folder only for this. When the thread runs on the PC itself
+those tools are missing: work with the paths there and attach the preview to
+your report to the main chat. **[GUESS: that second way is untested.]**
+**[GUESS: in an ordinary chat, how a photo sent from the phone reaches the PC
+is still open.]**
 
 ## 2. Every request, step by step
 
@@ -107,7 +130,8 @@ folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
    Background really transparent? Edges clean (no halo, no leftover specks)?
    Text spelled right? Matches the ask? If not, fix and check again. Never
    show a bad result.
-7. **Show it** in the chat (section 1) and ask if it's good. If they want
+7. **Show it** in the chat (section 1; a thread sends the preview to the main
+   chat, which shows it) and ask if it's good. If they want
    changes, go back to step 4. Learn over time when to stop and show (e.g.
    after each big step for new designs, only the end for simple edits) and
    write it in `learning/lessons.md`.
