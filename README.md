@@ -47,7 +47,8 @@ One package, one CLI (`dtf.py`), two layers:
 - **Workflows** — multi-file jobs built on the operations:
   `pdf2png` (PDF → print-ready PNG), `underbase` (RGBA PNG → five white-ink
   underbase variants), `finish` (1 px crop, 300 DPI, Hebrew name), `upscale`
-  (fal, keeps transparency) `clean-work` (deletes, shrinks and
+  (fal, keeps transparency), `send` (finished designs to another computer on the
+  local network), `clean-work` (deletes, shrinks and
   compresses temporary files by fixed rules) and `rebuild` (makes a cleaned-up
   file again).
 - **References** — `web-search` / `web-get` (free picture search and download,
