@@ -133,6 +133,7 @@ So the folder has to be offered to Claude and approved once.
 - **Code repository made private:** create a read-only GitHub key (github.com > Settings >
   Developer settings > Fine-grained tokens, only `design-agent`, Contents = Read-only) and
   paste it when install.bat asks.
-- **Film width:** the profile's line `Max design width on the film (cm): <number>` is the
-  widest a design may be on its shorter side. Keep the line's words as they are; the tools read it.
+- **Film width:** the profile's line `Max design width on the film (cm): <number>` tells the
+  agent how much is worth making: more than that on both sides at 300 DPI is wasted. It
+  is a hint, not a limit. Keep the line's words as they are; the tools read it.
 - **Change where finished designs go:** edit `ready_dir` in `settings.json`.

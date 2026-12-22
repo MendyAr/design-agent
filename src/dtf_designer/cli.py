@@ -105,8 +105,6 @@ def _finish_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpi", type=int, default=300, help="Print DPI (default 300)")
     p.add_argument("--grow-only", action="store_true",
                    help="With --size: only enlarge to the box, never shrink a bigger design")
-    p.add_argument("--no-film-check", action="store_true",
-                   help="Allow a design wider than the film (for work not printed on it)")
     p.add_argument("--tags", default="", help="Library tags for this design (comma-separated, any language)")
     p.add_argument("--recipe", default="", help="How it was made (sources, steps), kept in the library")
     p.add_argument("--no-library", action="store_true", help="Don't add a copy to the reference library")
@@ -349,11 +347,15 @@ def _main(argv: List[str] | None = None) -> int:
         out = finish(a.image, a.name, a.outdir, padding=a.pad, alpha_threshold=a.alpha_threshold,
                      preview=a.preview, preview_color=a.preview_color,
                      size_cm=tuple(a.size) if a.size else None, dpi=a.dpi,
-                     grow_only=a.grow_only, film_check=not a.no_film_check)
+                     grow_only=a.grow_only)
         from PIL import Image as _Im
         with _Im.open(out) as im:
             w, h = im.size
         print(f"OK  finish  ->  {out}  ({w}x{h} px = {w/a.dpi*2.54:.1f} x {h/a.dpi*2.54:.1f} cm at {a.dpi} DPI)")
+        from .workflows import film_note
+        note = film_note(w / a.dpi * 2.54, h / a.dpi * 2.54)
+        if note:
+            print(f"NOTE  {note}")
         from . import costs
         try:
             costs.record_design(out.stem, str(out), a.image)

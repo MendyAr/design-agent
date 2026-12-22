@@ -54,7 +54,7 @@ FILM_LINE = re.compile(r"^\W*Max design width on the film \(cm\)\W*(\d+(?:[.,]\d
 def film_max_cm() -> float | None:
     """Widest design this user's film takes: the "Max design width on the film (cm)"
     line of learning/profile.md, or film_max_cm in settings.json (wins, for one PC).
-    None = not known, so nothing is checked."""
+    None = not known. Only used for a hint; it never stops anything."""
     v = get_setting("film_max_cm")
     if v:
         return float(v)

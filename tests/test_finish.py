@@ -159,11 +159,17 @@ def test_film_limit_comes_from_profile_or_settings(monkeypatch, tmp_path, line, 
     assert _film(monkeypatch, tmp_path, line, conf).film_max_cm() == expected
 
 
-def test_finish_refuses_a_design_wider_than_the_film(monkeypatch, tmp_path):
+def test_film_width_is_a_hint_and_never_stops_a_design(monkeypatch, tmp_path, capsys):
+    from dtf_designer import cli, costs
     _film(monkeypatch, tmp_path, "- Max design width on the film (cm): 5")
-    src = _art(tmp_path)  # 30x20 px, so 3:2
-    with pytest.raises(ValueError, match=r"--size 0 5"):
-        finish(src, "big", tmp_path, size_cm=(12, 0))
-    assert not (tmp_path / "big.png").exists()
-    assert finish(src, "along", tmp_path, size_cm=(0, 5)).exists()  # 7.5 x 5: long side runs along the film
-    assert finish(src, "other", tmp_path, size_cm=(12, 0), film_check=False).exists()
+    monkeypatch.setattr(costs, "record_design", lambda *a, **k: None)
+    src = str(_art(tmp_path))  # 30x20 px, so 3:2
+
+    def run(name, *size):
+        assert cli.main(["finish", src, "--name", name, "-o", str(tmp_path), "--no-library",
+                         "--size", *size]) == 0
+        assert (tmp_path / f"{name}.png").exists()
+        return capsys.readouterr().out
+
+    assert "NOTE" in (out := run("big", "12", "0")) and "--size 0 5" in out
+    assert "NOTE" not in run("along", "0", "5")  # 7.5 x 5: the long side runs along the film
