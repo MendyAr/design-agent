@@ -29,6 +29,10 @@ Subcommands:
                            (named in settings.json); without FILE, send what is
                            still waiting for a computer that was off.
                            --check, --set NAME FOLDER: setup.
+  cut-file IMG --name NAME [--size W_CM H_CM] [-o DIR]
+                           Picture -> file for the laser-cutting program (DXF in
+                           true mm; red = cut, blue = engrave). Lines only: a
+                           person sets power and speed and runs the laser.
   web-search "QUERY" [-n 8] [--transparent] [-o DIR]
                            Find pictures on the web, download them as 01.png ...
                            and write a numbered sheet.png + candidates.json.
@@ -121,6 +125,38 @@ def _finish_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _cut_file_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="dtf.py cut-file",
+                                description="Picture -> lines for the laser-cutting program, true mm size.")
+    p.add_argument("image", help="Transparent PNG, or a picture on one plain background colour")
+    p.add_argument("--name", required=True, help="File name without extension")
+    p.add_argument("-o", "--outdir", default=None, help="Output folder (default: ready_dir in settings.json)")
+    p.add_argument("--size", nargs=2, type=float, metavar=("W_CM", "H_CM"), default=None,
+                   help="Fit the design inside W x H cm (0 = set by the other side). Default: the "
+                        "picture's own print size, if it has a DPI")
+    p.add_argument("--source", choices=["shape", "lines"], default="shape",
+                   help="shape = cut the edge of what is drawn; lines = a line drawing: cut every "
+                        "closed area as its own part, along the middle of the drawn line")
+    p.add_argument("--offset", type=float, default=0.0, metavar="MM",
+                   help="Cut this far outside the design (negative = inside)")
+    p.add_argument("--engrave", action="store_true",
+                   help="With --offset: the design itself as a blue engrave layer, one red cut around it")
+    p.add_argument("--no-holes", action="store_true", help="Only the outside outline, no inner holes")
+    p.add_argument("--mirror", action="store_true", help="Flip left-right (film that is printed mirrored)")
+    p.add_argument("--copies", type=int, default=1, help="How many copies, laid out in rows")
+    p.add_argument("--gap", type=float, default=3.0, metavar="MM", help="Space between copies (default 3)")
+    p.add_argument("--sheet-width", type=float, default=None, metavar="CM",
+                   help="Widest row / machine width (default: laser_width_cm in settings.json)")
+    p.add_argument("--smooth", type=float, default=None, metavar="MM",
+                   help="Edge smoothing (default: by picture quality; 0 = none)")
+    p.add_argument("--min-mm", type=float, default=1.0, help="Drop bits smaller than this square (default 1 mm)")
+    p.add_argument("--threshold", type=int, default=None,
+                   help="1-254: how different from the background counts as shape (default: automatic)")
+    p.add_argument("--format", default="dxf", help="dxf, plt, svg; several with commas (default dxf)")
+    p.add_argument("--preview", default=None, help="Also save a picture of the lines here (PNG)")
+    return p
+
+
 WORKFLOWS = {
     "pdf2png": ("PDF design -> print-ready PNG(s): vector supersampling or lossless raster "
                 "extraction, optional watermark strip, crop, print-size scaling, DPI metadata.",
@@ -134,6 +170,10 @@ WORKFLOWS = {
     "upscale": ("AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: "
                 "edge colours are spread under transparent pixels first, the alpha is resized back.",
                 lambda: _upscale_parser()),
+    "cut-file": ("Picture -> file for the laser-cutting program (RDWorks and others): closed lines in true "
+                 "millimetres as DXF (also PLT, SVG), red = cut, blue = engrave, holes first, optional "
+                 "copies in rows. No power or speed: a person checks it and runs the laser.",
+                 _cut_file_parser),
     "web-search": ("Find pictures on the web (free, no key), download the best N as 01.png ... and a "
                    "numbered sheet.png to choose from (show it to the user to pick a style).",
                    web_search_parser),
@@ -414,6 +454,31 @@ def _main(argv: List[str] | None = None) -> int:
             print(f"WARNING  clean-work failed: {exc}")
         return 0
 
+    if command == "cut-file":
+        from .cutfile import COARSE_MM, cut_file
+        a = _cut_file_parser().parse_args(argv[1:])
+        written, info = cut_file(
+            a.image, a.name, a.outdir, formats=a.format.split(","), copies=a.copies, gap_mm=a.gap,
+            sheet_cm=a.sheet_width, preview=a.preview, size_cm=tuple(a.size) if a.size else None,
+            source=a.source, offset_mm=a.offset, engrave=a.engrave, holes=not a.no_holes,
+            mirror=a.mirror, smooth_mm=a.smooth, min_mm=a.min_mm, threshold=a.threshold)
+        if a.preview:
+            storage.note("preview", a.preview, [a.image])
+        for path in written:
+            print(f"OK  cut-file  ->  {path}")
+        (dw, dh), (tw, th) = info["art_mm"], info["total_mm"]
+        print(f"SIZE  design {dw:.1f} x {dh:.1f} mm; all lines {tw:.1f} x {th:.1f} mm; "
+              f"{info['copies']} cop{'y' if info['copies'] == 1 else 'ies'}, {info['per_row']} per row; "
+              f"{info['cut']} cut and {info['engrave']} engrave line(s), {info['points']} points")
+        if info["dropped"]:
+            print(f"NOTE  {info['dropped']} bit(s) smaller than {a.min_mm:g} mm left out")
+        if info["source_px_mm"] > COARSE_MM:
+            print("WARNING  the picture is small for this size, so edges may look soft: "
+                  "check the preview, or upscale first")
+        if info["sheet_mm"] and tw > info["sheet_mm"] + 0.05:
+            print(f"WARNING  wider than the {info['sheet_mm'] / 10:g} cm sheet")
+        return 0
+
     if command in REFS_COMMANDS:
         return refs_main(command, argv[1:])
 
@@ -483,7 +548,7 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "costs":
         return _costs_main(argv[1:])
 
-    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | clean-work | rebuild | "
+    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | cut-file | clean-work | rebuild | "
           "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 

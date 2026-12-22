@@ -51,6 +51,9 @@ One package, one CLI (`dtf.py`), two layers:
   local network), `clean-work` (deletes, shrinks and
   compresses temporary files by fixed rules) and `rebuild` (makes a cleaned-up
   file again).
+- **Laser** — `cut-file` (picture → closed lines in true millimetres for the
+  laser-cutting program: DXF, also PLT and SVG; red = cut, blue = engrave).
+  In RDWorks set the DXF import unit to MM. Lines only, no power or speed.
 - **References** — `web-search` / `web-get` (free picture search and download,
   numbered contact sheet to pick from), `sheet` (numbered grid of any
   pictures) and `library` (this PC's reference library of fabrics, logos,
@@ -257,6 +260,7 @@ DTF Designer/
 │   ├── web.py                   # picture search + download (ddgs, or Bing read directly)
 │   ├── library.py               # reference library (library/index.json + kind folders)
 │   ├── storage.py               # what stays in temp/ and the library, and how small
+│   ├── cutfile.py               # picture -> DXF / PLT / SVG for the laser program
 │   ├── sheet.py                 # numbered contact sheets
 │   └── operations/              # one module per operation (+ _template.py)
 ├── tests/test_operations.py     # pytest suite

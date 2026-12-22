@@ -159,6 +159,7 @@ repeatable: always prefer them when one fits.
 | new design from an idea / description / example picture | fal generation (below), then bg removal if needed, then upscale if small |
 | change / add / remove an element | fal edit `fal-ai/flux-pro/kontext` with the image |
 | anything with a real person's face (put them in a design, new background or clothes, other pose or angle, combine photos) | **Faces** rules below: never let an AI model redraw a face that can stay as it is |
+| a file for the laser machine, "cut this" | section 8: `cut-file` |
 | several styles / show me options | profile's number of options (default at least 3), show them all, save only the ones picked. Learn whether they want more and which styles they like. |
 
 **fal** (`python dtf.py fal <endpoint> --file image_url=IN.png --key value -o DIR`):
@@ -496,3 +497,46 @@ dtf video "<link>" -o temp/<job>/video [-n 8]
 If the link can't be downloaded (private video, removed, site blocked), ask
 the user in simple words for a screenshot of the moment the design shows
 best (or a photo of the shirt) and work from that the same way (steps 2-5).
+
+## 8. Files for the laser machine
+
+The user cuts shapes with a laser. You turn a picture into the cut lines; they
+open the file in the laser program (RDWorks, or another that reads DXF).
+
+```
+dtf cut-file IMG --name "<short simple name>" --size W_CM H_CM --preview temp/<job>/cut.png
+```
+
+1. **Size first.** A cut file has a real size. If they gave none, ask one
+   question: how wide, in cm. For cutting around a design they already printed,
+   leave `--size` out and pass the finished PNG: it takes its print size.
+2. **Pick the kind:**
+   - solid shape, logo, letters → as is (inner holes are cut too, holes first);
+   - a line drawing (flower with petals, a pattern) → `--source lines`: every
+     closed area is one part, cut once, in the middle of the drawn line;
+   - around a printed design → `--no-holes --offset 2` **[GUESS: 2 mm]**; add
+     `--mirror` when the print on the film is mirrored;
+   - design engraved on a plate → `--offset 5 --engrave`. If the preview shows
+     more than one red line, raise the offset until the plate is one piece;
+   - many of the same → `--copies N`, plus `--sheet-width CM` if
+     `laser_width_cm` is not in settings.json.
+   Fringe, fur or loose threads: `--smooth 1.5`, so the cut runs around the
+   body and not around every thread.
+   Photo or busy background: remove the background first (section 3).
+   Sharp enough: about 60 picture pixels per cm of the finished piece keeps
+   clean art within ~0.1 mm; below 30 the edges drift.
+   Screenshot or tiny picture: `upscale` first when the command warns.
+3. **Check the preview yourself**, then show it: right parts, no crumbs, no
+   missing holes, thin bridges that would break. Red = cut, blue = engrave.
+   Say the size in cm and how many pieces, and ask if it's good. For the
+   preview, make the file in `temp/<job>` (`-o temp/<job>`); after the OK run
+   the same command without `-o` so the file lands in the output folder.
+4. **What stays with the person, always:** what the material is, power and
+   speed, a test on a scrap, starting the machine and staying beside it. Never
+   suggest numbers for power or speed, and never say a material is safe to cut.
+   If they mention PVC or vinyl, say once that it gives off poisonous smoke in
+   a laser and must not be cut.
+
+If the size is wrong in RDWorks, its DXF import unit is not millimetres: that is
+for the helper (Config > Import/Export > DXF unit = MM). `--format plt` is the
+second choice when a DXF does not open.

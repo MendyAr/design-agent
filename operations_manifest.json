@@ -1623,6 +1623,133 @@
       ]
     },
     {
+      "name": "cut-file",
+      "summary": "Picture -> file for the laser-cutting program (RDWorks and others): closed lines in true millimetres as DXF (also PLT, SVG), red = cut, blue = engrave, holes first, optional copies in rows. No power or speed: a person checks it and runs the laser.",
+      "usage": "python dtf.py cut-file [-h] --name NAME [-o OUTDIR] [--size W_CM H_CM] [--source {shape,lines}] [--offset MM] [--engrave] [--no-holes] [--mirror] [--copies COPIES] [--gap MM] [--sheet-width CM] [--smooth MM] [--min-mm MIN_MM] [--threshold THRESHOLD] [--format FORMAT] [--preview PREVIEW] image",
+      "options": [
+        {
+          "flags": [
+            "image"
+          ],
+          "help": "Transparent PNG, or a picture on one plain background colour",
+          "default": null
+        },
+        {
+          "flags": [
+            "--name"
+          ],
+          "help": "File name without extension",
+          "default": null
+        },
+        {
+          "flags": [
+            "-o",
+            "--outdir"
+          ],
+          "help": "Output folder (default: ready_dir in settings.json)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--size"
+          ],
+          "help": "Fit the design inside W x H cm (0 = set by the other side). Default: the picture's own print size, if it has a DPI",
+          "default": null
+        },
+        {
+          "flags": [
+            "--source"
+          ],
+          "help": "shape = cut the edge of what is drawn; lines = a line drawing: cut every closed area as its own part, along the middle of the drawn line",
+          "default": "shape"
+        },
+        {
+          "flags": [
+            "--offset"
+          ],
+          "help": "Cut this far outside the design (negative = inside)",
+          "default": 0.0
+        },
+        {
+          "flags": [
+            "--engrave"
+          ],
+          "help": "With --offset: the design itself as a blue engrave layer, one red cut around it",
+          "default": false
+        },
+        {
+          "flags": [
+            "--no-holes"
+          ],
+          "help": "Only the outside outline, no inner holes",
+          "default": false
+        },
+        {
+          "flags": [
+            "--mirror"
+          ],
+          "help": "Flip left-right (film that is printed mirrored)",
+          "default": false
+        },
+        {
+          "flags": [
+            "--copies"
+          ],
+          "help": "How many copies, laid out in rows",
+          "default": 1
+        },
+        {
+          "flags": [
+            "--gap"
+          ],
+          "help": "Space between copies (default 3)",
+          "default": 3.0
+        },
+        {
+          "flags": [
+            "--sheet-width"
+          ],
+          "help": "Widest row / machine width (default: laser_width_cm in settings.json)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--smooth"
+          ],
+          "help": "Edge smoothing (default: by picture quality; 0 = none)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--min-mm"
+          ],
+          "help": "Drop bits smaller than this square (default 1 mm)",
+          "default": 1.0
+        },
+        {
+          "flags": [
+            "--threshold"
+          ],
+          "help": "1-254: how different from the background counts as shape (default: automatic)",
+          "default": null
+        },
+        {
+          "flags": [
+            "--format"
+          ],
+          "help": "dxf, plt, svg; several with commas (default dxf)",
+          "default": "dxf"
+        },
+        {
+          "flags": [
+            "--preview"
+          ],
+          "help": "Also save a picture of the lines here (PNG)",
+          "default": null
+        }
+      ]
+    },
+    {
       "name": "web-search",
       "summary": "Find pictures on the web (free, no key), download the best N as 01.png ... and a numbered sheet.png to choose from (show it to the user to pick a style).",
       "usage": "python dtf.py web-search [-h] [-n N] [--transparent] [--min-side MIN_SIDE] [-o OUTDIR] [--engine {ddgs,bing}] query",
