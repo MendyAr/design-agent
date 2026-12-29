@@ -20,6 +20,7 @@ outbox/
 *.webp
 
 # What the agent learns and knows about its user (profile, lessons, history, costs.jsonl):
-# only on each PC, never in any repository. Starts from agent/start/.
+# never in this repository. update syncs it with a separate PRIVATE one
+# (agent/sync-learning.ps1). Starts from agent/start/.
 learning/
 learning-backup-*/

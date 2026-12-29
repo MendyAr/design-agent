@@ -1,6 +1,6 @@
-# Get the newest version from GitHub. Never touches what belongs to this PC: .env,
-# settings.json, learning\, library\ and temp\ (all in .gitignore).
-# The agent does the same by itself with `dtf.py update`; this is the manual way.
+# Get the newest version from GitHub, and sync the profile (learning folder)
+# with its private repository. Never touches .env, settings.json, library\ or
+# temp\ (all in .gitignore).
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
@@ -38,7 +38,12 @@ $before = git rev-parse HEAD
 Repair-StrayCommits
 git pull --ff-only origin main
 $pulled = ($LASTEXITCODE -eq 0)
-if (-not $pulled) { Warn "Update failed (see above). The code was not changed." }
+if (-not $pulled) {
+    Warn "The simple way did not work (see above); trying the way that keeps changes made on this PC."
+    py -3 dtf.py update
+    $pulled = ((git rev-parse HEAD) -eq (git rev-parse FETCH_HEAD))
+    if (-not $pulled) { Warn "Update failed. The code was not changed." }
+}
 $after = git rev-parse HEAD
 
 if ($before -ne $after) {

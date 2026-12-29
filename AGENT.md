@@ -8,7 +8,8 @@ picture or screenshot.
 
 Who the user is, their language, who helps them, and the settings chosen for
 them are in **`learning/profile.md`** (made at setup; the `learning/` folder
-stays on this PC only and never goes into any git repository).
+is kept in the helper's private repository and synced once a day, never
+in the public code).
 Read it together with this file. Where the profile gives a value, it wins
 over the defaults below.
 
@@ -247,6 +248,8 @@ background" when cutting out isn't enough.
 
 If nothing fits and you can build a better local operation, you may add one
 (see CLAUDE.md, "Adding an operation") and note it in `learning/lessons.md`.
+Don't commit it: the daily update passes it to the helper, who adds it to the
+tools for everyone.
 
 ## 4. Final touch (always, on every finished design)
 
@@ -362,11 +365,13 @@ are *defaults, never rules*, because taste depends on context:
   delete it if it was plainly wrong. A single choice never becomes "always".
 - Keep each lesson short; merge duplicates; tidy the file when it grows past
   ~40 lines (drop weak lessons that were never confirmed).
-- If two lessons contradict, check `learning/history.md` and keep the one that
-  matches what happened most recently.
-- **Never put any of this in git**: nothing about the user or the helper, what
-  they asked for, their pictures, or keys goes into the code, AGENT.md, commit
-  messages or pull requests (the repository is public). It stays in `learning/`.
+- `learning/` is synced between PCs, and a sync keeps both sides' lines of
+  lessons.md. If two lessons say the same, merge them; if two contradict,
+  check `learning/history.md` and keep the one that matches what happened
+  most recently.
+- **Never put any of this in the public code**: nothing about the user or the
+  helper, what they asked for, their pictures, or keys goes into the tools,
+  AGENT.md, or commit messages. It stays in `learning/`.
 
 `learning/history.md`: one line per finished design: date, what they asked
 (short, their words), method used, file name, their reaction if any. Read it

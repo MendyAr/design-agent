@@ -8,7 +8,7 @@ Subcommands:
   pdf2png PDF [options]    PDF design -> print-ready PNG(s).
   underbase PNG [options]  RGBA PNG -> five white-underbase variants.
   upscale PNG -o OUT      AI upscale (fal, billed) keeping transparency.
-  update [--auto]          Get the newest tools and rules from GitHub (--auto: at most every 4 hours).
+  update                   Get the newest tools from GitHub and sync learning/ (a daily task runs it).
   clean-work [DAYS]        Delete temporary files older than DAYS (default 30) under temp/
                            (received pictures, each request's work). finish
                            also does this after every saved design.

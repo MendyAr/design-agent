@@ -158,9 +158,9 @@ if (-not $git) {
     }
 }
 
-# 7. Profile (learning folder): only on this PC, never in git
-Step "Profile"
-Sync-Learning $Root
+# 7. Profile (learning folder): its own PRIVATE repository, so update.bat syncs it too
+Step "Profile (private repository)"
+Sync-Learning $Root -Setup
 
 # 8. Self-check
 Step "Check"
@@ -179,5 +179,5 @@ Write-Host "   Status must show Running. Then set every Design Tools tool to 'Al
 Write-Host "   (so the agent can save, change and delete its own files with no questions)."
 Start-Process explorer.exe -ArgumentList (Join-Path $Root 'extension')
 
-Step "Done. Next: agent\SETUP.md step 7 (profile and library), then 8 (extension) and 9-12 (Claude project)."
+Step "Done. Next: agent\SETUP.md step 7 (library), then 8 (extension) and 9-12 (Claude project)."
 Write-Host "   No profile yet? Write setup in the Claude project (SETUP.md step 13)." -ForegroundColor Yellow
