@@ -22,6 +22,7 @@ than improvising.
    python dtf.py upscale <PNG> -o OUT
    python dtf.py clean-work [DAYS] | --now [JOB] | --job JOB
    python dtf.py rebuild FILE
+   python dtf.py share send FILE [FILE ...] [--note TEXT] [--quiet] | check
    python dtf.py web-search "QUERY" [-n 8] [--transparent] [-o DIR]
    python dtf.py web-get URL -o OUT
    python dtf.py sheet IMG [IMG ...] -o OUT
@@ -55,6 +56,7 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | trim empty space around it | `run autocrop --padding N` |
 | final touch / finish / crop and name (always the last step for the user) | `finish IN --name "<simple name>" [-o DIR] [--size W_CM H_CM] [--preview P]` — crops to the design with a verified 1 px margin, saves `DIR/<name>.png` (DIR defaults to `ready_dir`), refuses to overwrite; `--size` scales the cropped design to fit W×H cm at 300 DPI (0 = set by the other side; `--grow-only` = only enlarge); output is always tagged 300 DPI; prints a `NOTE` (still saves) when both sides are over what the film takes, since the extra pixels are wasted (the "Max design width on the film (cm)" line in `learning/profile.md`, or `film_max_cm` in settings.json). See AGENT.md section 4 for naming. |
 | save on another computer ("on the new computer") | `finish ... --to NAME` instead of `-o`; an existing file: `send FILE --to NAME`. Computers are named in settings.json (`computers`; setup: `send --set NAME "\\PC\Folder"`, `send --check`). If it is off the file waits in `outbox/` and goes with the next `finish`, `clean-work` or `send`. |
+| send a file to the user's PC over the internet ("send it to him") | `share send FILE ... [--note "few words"] [--quiet]` — any size up to 5 GB, pictures/print/cut files/documents only. The user's PC looks once a minute (Windows task, no Claude), saves to `ready_dir`, never overwrites, deletes the online copy, then starts the user's Claude task once per batch (`--quiet` = don't). `share check` tests it; `inbox/log.jsonl` on the receiving PC lists what arrived. Setup: agent/SETUP.md, "Sending files from the helper". |
 | AI upscale keeping transparency | `upscale IN -o OUT` — fal recraft crisp (~4x, one billed call); edge colours are spread under transparent pixels first, the alpha is resized back (crisp itself drops alpha). |
 | find a character / logo / example picture on the web | `web-search "English words" [-n 8] [--transparent]` — downloads 01.png… + numbered `sheet.png` + `candidates.json` (source links) into `temp/web/<query>` (or `-o`). Free, no key: `ddgs` package if installed, else Bing read directly. One known link: `web-get URL -o OUT` (image link, or a page → its og:image). |
 | design from a video / "the shirt in this TikTok" | `video LINK -o DIR [-n 8]` — downloads the video (yt-dlp: TikTok, Instagram, YouTube, Facebook …; or a local video file) and saves the N sharpest frames spread over it as 01.png… + numbered `sheet.png` with times. Then `run crop` the design, fal kontext flat redraw on green, `green_to_alpha`, `upscale` (AGENT.md section 7). |
