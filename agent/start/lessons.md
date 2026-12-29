@@ -1,7 +1,7 @@
 # Lessons: what works
 
 Read at the start of every chat. Rules for using and changing these: AGENT.md section 5.
-This is the starting point for a new profile (copied to learning/lessons.md, which is synced with the private profile repository).
+This is the starting point for a new profile (copied to learning/lessons.md, which is personal and never goes into git).
 
 ## A. How-to (tools that work)
 

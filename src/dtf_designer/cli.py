@@ -8,6 +8,9 @@ Subcommands:
   pdf2png PDF [options]    PDF design -> print-ready PNG(s).
   underbase PNG [options]  RGBA PNG -> five white-underbase variants.
   upscale PNG -o OUT      AI upscale (fal, billed) keeping transparency.
+  update                   Get the newest tools from GitHub and sync learning/ (a daily task runs it).
+  sync-learning            Sync learning/ (profile, lessons ...) through the private storage.
+  check-private [FILE...]  Find keys and personal details before anything goes public.
   clean-work [DAYS]        Delete temporary files older than DAYS (default 30) under temp/
                            (received pictures, each request's work). finish
                            also does this after every saved design.
@@ -437,6 +440,20 @@ def _main(argv: List[str] | None = None) -> int:
         _send_waiting()
         return 0
 
+    if command == "update":
+        from . import update
+        return update.main(argv[1:])
+
+    if command == "sync-learning":
+        from . import learning_sync
+        for line in learning_sync.sync():
+            print(line)
+        return 0
+
+    if command == "check-private":
+        from . import privacy
+        return privacy.main(argv[1:])
+
     if command == "send":
         return send.main(argv[1:])
 
@@ -483,7 +500,7 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "costs":
         return _costs_main(argv[1:])
 
-    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | clean-work | rebuild | "
+    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | clean-work | rebuild | update | sync-learning | check-private | "
           "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 

@@ -62,6 +62,7 @@ On Windows use `py` instead of `python` if `python` isn't on PATH.
 | show a few options to pick from | `sheet A.png B.png … -o OUT` — numbered grid on a checkerboard |
 | "like the one before", saved logos/fabrics/characters | `library find "words" [--kind fabric\|logo\|character\|design\|inspiration] [--sheet OUT]`; keep new ones with `library add FILE --kind K --name N --tags "..."`; `library use ID` prints the path. Library = `library_dir` in settings.json (default `library/`, never in git). `finish` adds every finished design (kind design) with `--tags`/`--recipe`; `--no-library` skips. `pattern_color --texture` also accepts a library fabric file name, entry name or `#ID`. |
 | what did it cost / cost per design / monthly cost | `costs [--by design\|job\|day\|month\|model] [--since YYYY-MM-DD] [--until ...]` — every billed fal call (`fal`, `upscale`) is logged in `learning/costs.jsonl` with a free price estimate made before the call and its fal request id; `costs` (or `costs sync`) then reads the real charge from fal billing (needs `FAL_BILLING_KEY` in `.env`, a key with the BILLING preset; charges may appear late). `finish` links each design to its `temp/<job>` folder, so a design's cost = that job's calls. `costs list` = every call. |
+| get the newest tools and rules from GitHub | `update` — a Windows task runs it once a day in the background (agent/daily-update.ps1); never run it in a chat with the user. Takes the newest `main`, installs new Python packages, saves changes made to the tools on this PC as `learning/tool-changes/<PC>.patch`, then `sync-learning`: `learning/` both ways through the private storage (`cloud.py`, keys in `.env`; without them it stays on this PC). Never touches `.env`, `settings.json`, `library/`, `temp/`. |
 | clear old temporary files | `clean-work [DAYS]` — deletes files older than DAYS (default 30) anywhere under `temp/` (never the finished-designs folder or the library); `finish` runs it after every saved design. The same run tidies jobs untouched for 2 days (rules in `storage.py`, decided by script): print-size files that can be made again, videos, unused frames/web pictures, sheets, previews and cut-out green pictures are deleted; other big files shrink to 2048 px; PNGs become lossless WebP; `temp/` stays under `temp_max_mb` (settings.json, default 1024). `clean-work --now [JOB]` tidies without the 2-day wait. `clean-work --job NAME` deletes one request folder now. |
 | a file in temp/ is gone or is now .webp | Give the old `.png` name: every command opens the `.webp` twin by itself (fal uploads and `copy_file` get a real PNG). "was cleaned up ... rebuild" = `rebuild temp/<job>/x.png` repeats its noted steps (an upscale among them is one billed call). |
 | add fog / glow / cloud around a logo (logo cut out) | `run make_fog --spread PX --fade PX [--shape follow\|oval] [--rough 0-1]` (canvas grows), then `halftone --fade_pct 70` for dots, then `pattern_color` for a colourway |
@@ -114,6 +115,19 @@ python dtf.py fal <endpoint> [--file NAME=PATH] [--key value ...] [-o DIR] [--na
 
 ## Conventions
 
+- **The repository is public.** Never put in code, docs, tests, commit messages or pull
+  requests: anything learned or known about the user or the helper, what they asked for,
+  their pictures, keys, or real paths and computer names. That stays in `learning/`,
+  `settings.json` and `.env` on each PC (all in .gitignore).
+- **Tools changed on a user's PC** arrive through the private storage as
+  `learning/tool-changes/<PC>.patch` (after `sync-learning`). To take one: read it,
+  `check-private` it, `git apply --3way`, remove anything personal, improve it, add a
+  test, and open a pull request here; the helper merges. A pull request is public the
+  moment it opens, so check first. `learning/status/<PC>.txt` says when that PC last
+  updated and what failed.
+- `check-private FILE...` (or no file = the whole repository) finds keys, e-mail
+  addresses, phone numbers, real user folders and the names in
+  `learning/private-words.txt`. Run it before every push; it says where, not what.
 - Machine-specific folders (pattern references, the DTF Ready folder) live only
   in `settings.json` next to `dtf.py`. Never write a laptop path anywhere else;
   on another computer only that file changes.
