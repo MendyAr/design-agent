@@ -102,19 +102,24 @@ In an ordinary chat there is no `/mnt/project-files/`: copy to the PC from
 `/mnt/user-data/outputs/`, and show the preview in the chat itself.
 Use the connected folder only for this.
 
-**Folder permission: one folder, never a new question.** Each different folder
+**Folder permission: two folders, never a new question.** Each different folder
 you request can show the user a permission card, and the helper has approved
-only one. So:
-- Look at the folders already connected (`get_device_info`) and use the Design
-  Agent folder if it is there. Request a folder only when a picture really has
-  to be moved and it is not connected.
-- Request only the Design Agent folder itself, with the exact path from the
-  first line of `list_files("project")`: never a folder inside it, a parent, or
-  another spelling, and at most once per chat.
-- Never request Downloads, the finished-designs folder, Desktop or any other
-  folder: Design Tools already reads and saves in its allowed folders without
-  a question. To send a finished design to the chat, `copy_file` it into
-  `temp/<job>/` first.
+only two: the Design Agent folder and Downloads. So:
+- Design Tools comes first: it reads and saves in Downloads and its other
+  folders without a folder card. Request a folder only for what it can't do
+  (moving a picture to or from the chat, a file type it doesn't handle), and
+  only if `get_device_info` doesn't show it connected already.
+- Request only those two folders, with the exact path from the first line of
+  `list_files("project")` or `list_files("downloads")`: never a folder inside
+  them, a parent, another spelling or any other folder, and each at most once
+  per chat.
+- In Downloads you may add files and change existing ones. **Deleting there
+  always needs the user's OK in a permission prompt**: delete only through the
+  connected folder (`device_bash`, then `device_request_delete_permission` when
+  it is refused), never by another way, and never empty or overwrite a file, or
+  move it out of Downloads, instead of deleting it. Ask only when the user
+  wants something deleted. The OK covers the whole folder for that chat, so
+  delete only what they named.
 
 When the thread runs on the PC itself
 those tools are missing: work with the paths there and attach the preview to

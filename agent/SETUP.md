@@ -78,7 +78,8 @@ So the folder has to be offered to Claude and approved once.
     open the project's settings > **Environment** and make sure the folder is listed under
     **Folders Claude can use without asking**, so the user never sees that card.
     **Ordinary chats too:** the project's list doesn't cover chats outside it. In Claude
-    Desktop's Settings, find **Trusted folders** and add the same Design Agent folder. If
+    Desktop's Settings, find **Trusted folders** and add two folders: the same Design Agent
+    folder, and the user's Downloads. Deleting files there still asks first. If
     a new chat still shows the card "Allow Claude to access this folder?", tick **Don't ask
     again for this folder on this device** before **Allow**. Then open one more new chat and
     check that it stays quiet: some Windows users report that it keeps asking (Dec 2026).
