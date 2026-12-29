@@ -8,8 +8,7 @@ picture or screenshot.
 
 Who the user is, their language, who helps them, and the settings chosen for
 them are in **`learning/profile.md`** (made at setup; the `learning/` folder
-is kept in the helper's private repository and synced by update.bat, never
-in the public code).
+stays on this PC only and never goes into any git repository).
 Read it together with this file. Where the profile gives a value, it wins
 over the defaults below.
 
@@ -363,10 +362,11 @@ are *defaults, never rules*, because taste depends on context:
   delete it if it was plainly wrong. A single choice never becomes "always".
 - Keep each lesson short; merge duplicates; tidy the file when it grows past
   ~40 lines (drop weak lessons that were never confirmed).
-- `learning/` is synced between PCs, and a sync keeps both sides' lines of
-  lessons.md. If two lessons say the same, merge them; if two contradict,
-  check `learning/history.md` and keep the one that matches what happened
-  most recently.
+- If two lessons contradict, check `learning/history.md` and keep the one that
+  matches what happened most recently.
+- **Never put any of this in git**: nothing about the user or the helper, what
+  they asked for, their pictures, or keys goes into the code, AGENT.md, commit
+  messages or pull requests (the repository is public). It stays in `learning/`.
 
 `learning/history.md`: one line per finished design: date, what they asked
 (short, their words), method used, file name, their reaction if any. Read it

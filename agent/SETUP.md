@@ -2,7 +2,7 @@
 
 For the helper who installs it on the user's Windows PC. About 30 minutes.
 The user does nothing technical: you do every step below.
-Updated 22 Dec 2026.
+Updated 30 Dec 2026.
 
 ## Before you go
 
@@ -14,21 +14,10 @@ Updated 22 Dec 2026.
    and an API key (fal.ai/dashboard/keys). Keep the key for step 6. Never paste it in a chat.
    Optional: a second key with the **BILLING** preset, so the agent can tell what each
    design really cost (`dtf.py costs`); the installer asks for it after the first key.
-3. **A private GitHub repository for the profile** (what the agent learns about the user:
-   `learning\profile.md`, `lessons.md`, `history.md`). It keeps that out of the public
-   code, and `update.bat` syncs it both ways: edit the profile on your own PC (or on
-   GitHub), run `update.bat` there, then `update.bat` on the user's PC picks it up, and
-   what the agent learns there comes back the same way.
-   - Create it once: github.com > New repository, **Private**, empty (no README), for
-     example `design-agent-profile`.
-   - Create a key for it: github.com > Settings > Developer settings > Fine-grained
-     tokens, Repository access = only that repository, Permissions > **Contents = Read
-     and write**. Keep it for step 6. Never paste it in a chat.
-   - **Already have a profile on another PC** (for example the one you built and tested
-     on)? Run `install.bat` there once (it asks for the repository and the key) so that
-     PC's profile goes up as the first version.
-   - Copy the `library` folder (reference pictures) from that PC to a USB stick: it is
-     not synced.
+3. **Already have a profile on another PC** (for example the one you built and tested
+   on)? Copy its `learning` folder (what the agent knows about the user) and `library`
+   folder (reference pictures) to a USB stick. They are personal, so they are never on
+   GitHub: this is the only way they move.
 
 ## On the user's PC
 
@@ -41,12 +30,9 @@ Updated 22 Dec 2026.
    - **Where finished designs go**: Enter = Downloads, `2` = a `ready` folder in the
      Design Agent folder, or paste a folder. If the profile names a folder, pick that one.
    - **GitHub key** (for the code): just press Enter.
-   - **Profile repository**: paste its address from step 3
-     (`https://github.com/<you>/design-agent-profile`), then its key. The profile on
-     GitHub is copied here. Enter = keep the profile only on this PC.
 
    At the end it copies the folder path and opens the `extension` folder.
-7. **Copied a library in step 3?** Paste the `library` folder into the Design Agent
+7. **Copied folders in step 3?** Paste `learning` and `library` into the Design Agent
    folder. Choose **Replace** when Windows asks.
 8. **Add the Design Tools extension.** In Claude Desktop: Settings > Desktop app >
    Extensions **Manage** (or Settings > Extensions). Drag `design-tools.mcpb` from the
@@ -77,7 +63,7 @@ So the folder has to be offered to Claude and approved once.
     asks to allow a folder on the computer: pick the Design Agent folder and allow it. Then
     open the project's settings > **Environment** and make sure the folder is listed under
     **Folders Claude can use without asking**, so the user never sees that card.
-13. **No profile on GitHub yet?** In the project write `setup`. The main chat asks you about
+13. **No profile yet?** In the project write `setup`. The main chat asks you about
     the user one question at a time, and a thread saves the answers on this PC.
 
 ## Check (in that project)
@@ -98,17 +84,16 @@ So the folder has to be offered to Claude and approved once.
 
 ## Afterwards
 
-- **Updates:** double-click `update.bat`, then close Claude Desktop fully (also from the
-  tray) and open it again. It brings the new code and syncs the profile with its private
-  repository; it never touches the library, `.env` or `settings.json`.
-- **Change the profile from your PC:** edit `learning\profile.md` there (or the file on
-  GitHub), run `update.bat` on your PC, then `update.bat` on the user's PC. If both sides
-  changed the same line of the profile, the one that reached GitHub first wins; lessons
-  and history keep both sides' lines. Every version stays in the repository's history.
-- **After an update, or after changing the profile, write "refresh" in the project.** The
-  main chat works from a copy of the rules and the profile, and this renews it.
+- **Updates come by themselves.** Whatever is merged to `main` on GitHub reaches the PC
+  with the next chat there (checked at most every 4 hours). Only a change in the Design
+  Tools program itself (`mcp_server.py`) waits until Claude Desktop is closed fully
+  (also from the tray) and opened again. To update by hand, double-click `update.bat`.
+  An update never touches the profile, the library, `.env` or `settings.json`.
+- **Change the profile:** edit `learning\profile.md` on the user's PC, or write what to
+  change in the project (say you are the helper), then write "refresh" there: the main
+  chat works from a copy of the rules and the profile, and this renews it.
 - Claude Desktop must stay open on the PC, and the PC awake, for requests to reach it.
-- **Back up** the library now and then (the profile is backed up on GitHub by every update).
+- **Back up** `learning` and `library` now and then: they exist only on this PC.
 - Temporary files (everything in `temp`) are deleted by themselves after 30 days,
   and shrunk 2 days after the last work on a design. `temp` never holds more than about
   1 GB beyond the last 2 days' work (change with `"temp_max_mb"` in settings.json).
@@ -150,7 +135,6 @@ So the folder has to be offered to Claude and approved once.
   "import the folder <path> into the library as logo" (or fabric, character, inspiration).
   Pictures with meaningless names get the tag `to-describe`; ask the agent once to
   "describe the to-describe pictures".
-- **Profile key expired:** run `install.bat` again; it asks for a new one.
 - **Code repository made private:** create a read-only GitHub key (github.com > Settings >
   Developer settings > Fine-grained tokens, only `design-agent`, Contents = Read-only) and
   paste it when install.bat asks.

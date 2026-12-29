@@ -1,6 +1,6 @@
-# Get the newest version from GitHub, and sync the profile (learning folder)
-# with its private repository. Never touches .env, settings.json, library\ or
-# temp\ (all in .gitignore).
+# Get the newest version from GitHub. Never touches what belongs to this PC: .env,
+# settings.json, learning\, library\ and temp\ (all in .gitignore).
+# The agent does the same by itself with `dtf.py update`; this is the manual way.
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root

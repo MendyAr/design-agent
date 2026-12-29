@@ -1,7 +1,8 @@
-"""Profile sync and update scripts (agent/sync-learning.ps1, update.ps1).
+"""The learning folder leaves its old repository (agent/sync-learning.ps1), and update.ps1.
 
 Needs git and PowerShell; skipped where there is none. The point of most tests:
-a sync never commits or pushes in the CODE repository around learning/.
+nothing learned is lost or sent anywhere, and the CODE repository around learning/
+is never touched.
 """
 import os
 import shutil
@@ -22,9 +23,7 @@ function Ok($t) { Write-Host "OK: $t" }
 function Warn($t) { Write-Host "!! $t" }
 Set-Location '%(pc)s'
 . './agent/sync-learning.ps1'
-function Read-Host { '%(url)s' }
-function Read-Secret { 'some-key' }
-Sync-Learning '%(pc)s' %(setup)s
+Sync-Learning '%(pc)s'
 """
 
 
@@ -66,8 +65,24 @@ class World:
                            env=self.env, capture_output=True, text=True, timeout=100)
         return r.stdout + r.stderr
 
-    def sync(self, url="", setup=True) -> str:
-        return self.ps(RUN % dict(pc=self.pc, url=url, setup="-Setup" if setup else ""))
+    def sync(self) -> str:
+        return self.ps(RUN % dict(pc=self.pc))
+
+    def link(self):
+        """learning/ as the old install left it: a checkout of the private repository."""
+        first = self.base / "first"
+        self.git(self.base, "clone", "-q", self.profile, first)
+        for n in ("lessons", "history", "profile"):
+            shutil.copy(ROOT / "agent" / "start" / f"{n}.md", first / f"{n}.md")
+        (first / ".gitattributes").write_text("history.md merge=union\nlessons.md merge=union\n")
+        self.commit(first, "first")
+        self.git(first, "push", "-q", "origin", "main")
+        self.git(self.base, "clone", "-q", self.profile, self.pc / "learning")
+        return first
+
+    def lesson(self, folder, text):
+        with (folder / "lessons.md").open("a") as f:
+            f.write(text + "\n")
 
     def assert_code_untouched(self):
         assert self.git(self.pc, "rev-parse", "HEAD") == self.start
@@ -82,47 +97,67 @@ def world(tmp_path):
     return World(tmp_path)
 
 
-def test_enter_at_the_address_keeps_profile_local(world):
-    assert "only on this PC" in world.sync("")
+def test_new_pc_gets_the_start_files(world):
+    assert "only on this PC" in world.sync()
     assert (world.pc / "learning" / "profile.md").is_file()
-    world.assert_code_untouched()
-
-
-def test_unreachable_profile_repo_never_touches_code(world):
-    out = world.sync(str(world.base / "missing.git"))
-    assert "could not reach" in out and "in sync" not in out
     assert not (world.pc / "learning" / ".git").exists()
     world.assert_code_untouched()
 
 
-@pytest.mark.parametrize("damage", ["missing", "empty"])
-def test_lost_git_folder_never_touches_code(world, damage):
-    assert "in sync" in world.sync(str(world.profile))
-    dot = world.pc / "learning" / ".git"
-    shutil.rmtree(dot)
-    if damage == "empty":
-        dot.mkdir()
-    out = world.sync(setup=False)
-    assert "in sync" not in out
-    world.assert_code_untouched()
-    assert "in sync" in world.sync(str(world.profile))  # install.bat links it again
+def assert_unlinked(world):
+    assert not (world.pc / "learning" / ".git").exists()
+    assert not (world.pc / "learning" / ".gitattributes").exists()
+    backup, = world.pc.glob("learning-backup-*-git")
+    assert "profile.git" not in (backup / "config").read_text()  # the address holds the key
     world.assert_code_untouched()
 
 
-def test_link_and_sync_both_ways(world):
-    assert "in sync" in world.sync(str(world.profile))
-    other = world.base / "other"
-    world.git(world.base, "clone", "-q", world.profile, other)
-    with (other / "lessons.md").open("a") as f:
-        f.write("from the other PC\n")
+def test_old_link_ends_with_both_sides_kept_and_nothing_sent(world):
+    other = world.link()
+    world.lesson(other, "from the other PC")
     world.commit(other, "edit")
     world.git(other, "push", "-q", "origin", "main")
-    with (world.pc / "learning" / "lessons.md").open("a") as f:
-        f.write("from this PC\n")
-    assert "in sync" in world.sync(setup=False)
-    merged = world.git(world.profile, "show", "main:lessons.md")
-    assert "from the other PC" in merged and "from this PC" in merged
+    sent = world.git(world.profile, "rev-parse", "main")
+    world.lesson(world.pc / "learning", "from this PC")
+    assert "no longer linked" in world.sync()
+    text = (world.pc / "learning" / "lessons.md").read_text()
+    assert "from the other PC" in text and "from this PC" in text
+    assert world.git(world.profile, "rev-parse", "main") == sent
+    assert_unlinked(world)
+    assert "no longer linked" not in world.sync()  # only once
+
+
+def test_deleted_profile_repository_loses_nothing(world):
+    world.link()
+    world.lesson(world.pc / "learning", "from this PC")
+    shutil.rmtree(world.profile)
+    assert "no longer linked" in world.sync()
+    assert "from this PC" in (world.pc / "learning" / "lessons.md").read_text()
+    assert_unlinked(world)
+
+
+def test_empty_git_folder_never_touches_code(world):
+    (world.pc / "learning" / ".git").mkdir(parents=True)
+    (world.pc / "learning" / "lessons.md").write_text("mine\n")
+    world.sync()
+    assert (world.pc / "learning" / "lessons.md").read_text() == "mine\n"
+    assert not (world.pc / "learning" / ".git").exists()
     world.assert_code_untouched()
+
+
+def test_update_from_the_version_that_still_synced(world):
+    """The old update.ps1 pulls this version, then loads sync-learning.ps1 by name."""
+    old = subprocess.run(["git", "show", "3235629:update.ps1"], cwd=ROOT, capture_output=True)
+    if old.returncode:
+        pytest.skip("no git history here")
+    world.link()
+    world.lesson(world.pc / "learning", "from this PC")
+    f = world.base / "old-update.ps1"
+    f.write_bytes(old.stdout.replace(b"$MyInvocation.MyCommand.Path", b"'%s/x'" % str(world.pc).encode()))
+    out = world.ps("function py {}\n& '%s'" % f)
+    assert "no longer linked" in out, out
+    assert "from this PC" in (world.pc / "learning" / "lessons.md").read_text()
+    assert_unlinked(world)
 
 
 def stray_commit(world, message="Learned on TESTPC 2026-12-22 14:06"):

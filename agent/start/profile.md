@@ -1,4 +1,4 @@
-# Profile: who this agent works for (private: synced with the private profile repository, never in the public code)
+# Profile: who this agent works for (private: only on this PC, never in git)
 
 Filled in at setup by the agent's interview with the helper (AGENT.md section 0).
 Replace every TODO. Ask the helper one question at a time.
