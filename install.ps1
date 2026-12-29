@@ -158,8 +158,8 @@ if (-not $git) {
     }
 }
 
-# 7. Profile (learning folder): its own PRIVATE repository, so update.bat syncs it too
-Step "Profile (private repository)"
+# 7. Profile (learning folder): never in git, synced through the private storage
+Step "Profile"
 Sync-Learning $Root -Setup
 
 # 8. Self-check

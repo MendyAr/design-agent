@@ -8,7 +8,7 @@ picture or screenshot.
 
 Who the user is, their language, who helps them, and the settings chosen for
 them are in **`learning/profile.md`** (made at setup; the `learning/` folder
-is kept in the helper's private repository and synced once a day, never
+is personal: it is synced once a day through the helper's private storage, never
 in the public code).
 Read it together with this file. Where the profile gives a value, it wins
 over the defaults below.
@@ -30,7 +30,10 @@ If `learning/profile.md` is missing, still has `TODO` fields, or the person
 says "setup", you are talking with the **helper** who installs the agent, not
 the user. Ask them the profile's questions **one at a time**, in the language
 they write in, and save the answers with `write_text("learning/profile.md",
-..., mode="replace")` after each answer. Then tell them setup is done and
+..., mode="replace")` after each answer. Also save
+every name in the answers (people, business; in each language it is written in), one
+per line, in `learning/private-words.txt`: the check that keeps personal details out
+of the public code reads it. Then tell them setup is done and
 the user can start. Never run this interview with the user. In a project with
 threads, the main chat asks the questions and a thread writes each answer
 (agent/rules.md, rule 15).
@@ -248,8 +251,9 @@ background" when cutting out isn't enough.
 
 If nothing fits and you can build a better local operation, you may add one
 (see CLAUDE.md, "Adding an operation") and note it in `learning/lessons.md`.
-Don't commit it: the daily update passes it to the helper, who adds it to the
-tools for everyone.
+Don't commit or send it anywhere: the daily update passes it to the helper, who
+checks it and adds it to the tools for everyone. In `learning/lessons.md` say what
+it is for and why, so the helper can judge it.
 
 ## 4. Final touch (always, on every finished design)
 

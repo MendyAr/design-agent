@@ -1,21 +1,14 @@
 """The repository is public: no keys, no personal files, no real people's details in it."""
-import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from dtf_designer import privacy
+
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ("learning/", "learning-backup-x/", "library/", "temp/", "outbox/", "ready/", ".env", "settings.json")
-BAD = {
-    "GitHub key": r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}",
-    "fal key": r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[0-9a-f]{16,}",
-    "other key": r"\bsk-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY",
-    "e-mail address": r"[\w.+-]+@(?!localhost\b)[\w-]+\.(?:com|net|org|il|co)\b",
-    "phone number": r"(?<![\d.])(?:\+972|0)5\d-?\d{3}-?\d{4}(?!\d)",
-    "real user folder": r"(?i)\b[A-Z]:\\{1,2}Users\\{1,2}(?!<)[^\\\s\"'`]+",
-}
 
 
 def _git(*args):
@@ -39,11 +32,11 @@ def test_private_files_are_not_tracked(tracked):
 
 
 def test_no_keys_or_personal_details(tracked):
-    found = []
-    for name in tracked:
-        p = ROOT / name
-        if not p.is_file() or p.suffix == ".mcpb":
-            continue
-        for n, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-            found += [f"{name}:{n}: {what}" for what, rx in BAD.items() if re.search(rx, line)]
-    assert found == []  # says where, never the value
+    # On a PC that has learning/private-words.txt, names are checked too.
+    assert privacy.check([ROOT / f for f in tracked], privacy.words()) == []
+
+
+def test_finds_names_and_details_but_not_parts_of_words():
+    text = "ask Dana\nDanab danaX\n\u05dc\u05d3\u05e0\u05d4\nx@" + "mail.com\nC:\\Users\\" + "bob\\a\nfine"
+    found = privacy.problems(text, ["dana", "\u05d3\u05e0\u05d4"])
+    assert found == ["1: private name", "3: private name", "4: e-mail address", "5: real user folder"]

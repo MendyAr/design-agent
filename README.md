@@ -4,8 +4,8 @@ A phone-first design agent for DTF printing, for people who are not technical:
 they describe what they want (in their own language, from the Claude app) and
 the agent makes a print-ready transparent PNG in the folder chosen at setup (default Downloads).
 The agent's playbook is `AGENT.md`, setup steps are `agent/SETUP.md`, what it
-learns about its user is in `learning/` (synced with a separate private repository,
-never in this one).
+learns about its user is in `learning/` (synced through a private
+storage, never in this repository).
 The toolkit below does the image work.
 
 ## Install on a new PC (Windows)
@@ -16,27 +16,26 @@ The toolkit below does the image work.
    asks for the fal key (saved only in `.env`, never uploaded), writes
    `settings.json` (asks where finished designs go: Downloads by default, the project's `ready` folder, or any path), and opens the
    extension folder with the folder path on the clipboard.
-3. install.bat also links `learning/` to your **private profile repository** (address +
-   a read/write key; Enter skips). Finish the rest in `agent/SETUP.md` (the
+3. Finish the rest in `agent/SETUP.md` (the
    extension, the Claude project, or the setup interview that writes
    `learning/profile.md`).
 
 **New version:** merge to `main` on GitHub. The user's PC takes it by itself: a Windows
 task runs `dtf.py update` once a day in the background, outside every chat.
 **`update.bat`** does it at once. A change in `mcp_server.py` starts working when Claude
-Desktop is reopened. If the agent changed a tool on that PC, the same task sends the change
-to the private repository as a patch, to be checked before it goes public. install.bat links the folder to GitHub (installs
+Desktop is reopened. If the agent changed a tool on that PC, the same task puts the change
+in the private storage as a patch. The helper's Claude checks it for personal details
+(`dtf.py check-private`) and opens a pull request here; the PC itself has no GitHub key. install.bat links the folder to GitHub (installs
 Git; the repository is public, so no key is needed), so updates replace code and docs,
-and `agent/sync-learning.ps1` syncs `learning/` with the private profile repository
-both ways (lessons and history keep both sides' lines; for the profile, what reached
-GitHub first wins). The Claude project's instructions
+and `dtf.py sync-learning` syncs `learning/` through the private storage both ways
+(lessons and history keep both sides' lines; for the profile, what got there first wins). The Claude project's instructions
 (`agent/project-instructions.md`) say who does what and point at `agent/rules.md`, so
 they rarely need pasting again. In a project with a main chat and threads, write
 "refresh" there after an update to use it at once.
 
 Not on GitHub on purpose: `.env` (fal key), `settings.json` (this PC's paths)
 all images (`temp/`, `library/`, `*.png`, `*.jpg`, `*.webp`) and what the agent learns on each PC
-(the `learning/` folder, a checkout of the private profile repository; new profiles start
+(the `learning/` folder; new profiles start
 from `agent/start/`). `tests/test_private.py` fails if such a file, a key, an e-mail
 address or a real user folder gets into this repository.
 

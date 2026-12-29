@@ -20,7 +20,7 @@ outbox/
 *.webp
 
 # What the agent learns and knows about its user (profile, lessons, history, costs.jsonl):
-# never in this repository. update syncs it with a separate PRIVATE one
-# (agent/sync-learning.ps1). Starts from agent/start/.
+# never in any public repository. Synced through the private storage
+# (learning_sync.py). Starts from agent/start/.
 learning/
 learning-backup-*/

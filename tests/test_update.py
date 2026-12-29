@@ -16,7 +16,7 @@ def repos(tmp_path, monkeypatch):
     cfg.write_text("[user]\nname=Dev\nemail=dev@x\n[init]\ndefaultBranch=main\n")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(cfg))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.setattr(up, "_pc", lambda: "PC")
+    monkeypatch.setattr(up, "pc_name", lambda: "PC")
     src, pc = tmp_path / "src", tmp_path / "pc"
     src.mkdir()
     git(src, "init", "-q")

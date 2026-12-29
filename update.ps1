@@ -1,5 +1,5 @@
 # Get the newest version from GitHub, and sync the profile (learning folder)
-# with its private repository. Never touches .env, settings.json, library\ or
+# through the private storage. Never touches .env, settings.json, library\ or
 # temp\ (all in .gitignore).
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path

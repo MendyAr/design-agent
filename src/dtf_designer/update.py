@@ -4,11 +4,12 @@ A Windows task runs `dtf.py update` once a day in the background
 (agent/daily-update.ps1), so no chat ever waits for it. In this order:
 
 1. Tools changed on this PC (by the agent) are saved as
-   learning/tool-changes/<PC>.patch. They are never sent to the public repository:
-   the helper checks them first and adds them there.
+   learning/tool-changes/<PC>.patch. From the private storage the helper's
+   Claude takes them, removes anything personal and opens a pull request; nothing
+   goes from this PC straight to the public repository, and it holds no GitHub key.
 2. The newest main is taken. Changes made here are kept on top of it; where both
    changed the same lines main wins, and the patch stays as <PC>-replaced-<date>.patch.
-3. learning/ is synced with its private repository (agent/sync-learning.ps1), with
+3. learning/ is synced through the private storage (learning_sync.py), with
    status/<PC>.txt saying when this ran and what failed.
 
 .env, settings.json, library/ and temp/ are not in git and are never touched.
@@ -17,9 +18,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-import platform
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,41 +25,20 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import List, Optional
 
+from . import learning_sync
+from .gitrun import GitError, pc_name, run, run_git
 from .settings import ROOT
 
-NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NEW_FILES_IN = ("src", "tests", "agent")  # new files elsewhere are not tools
 BRIEF_FILES = ("agent/rules.md", "AGENT.md", "learning/profile.md")
 
 
-class GitError(RuntimeError):
-    pass
-
-
-def _run(cmd: List[str], timeout: int, **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL,
-                          creationflags=NO_WINDOW, **kw)
-
-
 def _git(root: Path, *args: str, index: Optional[Path] = None) -> bytes:
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
-    if index:
-        env["GIT_INDEX_FILE"] = str(index)
-    r = _run(["git", "-C", str(root), "-c", "user.name=Design Agent",
-              "-c", "user.email=design-agent@localhost", *args], 180, env=env)
-    if r.returncode != 0:
-        lines = (r.stderr or r.stdout).decode("utf-8", "replace").strip().splitlines()
-        # An address may hold a key.
-        raise GitError(re.sub(r"//[^/@\s]+@", "//", lines[-1]) if lines else f"git {args[0]} failed")
-    return r.stdout
+    return run_git(*args, cwd=root, index=index)
 
 
 def _text(root: Path, *args: str, **kw) -> str:
     return _git(root, *args, **kw).decode("utf-8", "replace").strip()
-
-
-def _pc() -> str:
-    return re.sub(r"[^\w-]", "_", platform.node()) or "pc"
 
 
 def _snapshot(root: Path, base: str) -> str:
@@ -76,7 +53,7 @@ def _snapshot(root: Path, base: str) -> str:
 
 
 def _save_patch(root: Path, base: str, snap: str) -> Optional[Path]:
-    out = root / "learning" / "tool-changes" / f"{_pc()}.patch"
+    out = root / "learning" / "tool-changes" / f"{pc_name()}.patch"
     patch = _git(root, "diff", "--binary", base, snap)
     if not patch:
         out.unlink(missing_ok=True)
@@ -115,7 +92,7 @@ def _packages(root: Path, changed: bool) -> List[str]:
     if not changed and not pending.exists():
         return []
     try:
-        r = _run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check",
+        r = run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check",
                   "-r", str(root / "requirements.txt")], 900)
         problem = "" if r.returncode == 0 else r.stderr.decode("utf-8", "replace").strip()[-300:]
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -177,33 +154,17 @@ def brief_date(root: Path) -> None:
         f.write_text(f"{date.today()}  ({mark})\n", encoding="utf-8")
 
 
-def sync_learning(root: Path) -> List[str]:
-    ps = shutil.which("powershell") or shutil.which("pwsh")
-    if not ps:
-        return ["WARNING  update  ->  PowerShell was not found: learning/ was not synced"]
-    q = str(root).replace("'", "''")
-    script = (f"function Ok($t) {{ Write-Host \"OK  profile  ->  $t\" }}; "
-              f"function Warn($t) {{ Write-Host \"WARNING  profile  ->  $t\" }}; "
-              f"Set-Location -LiteralPath '{q}'; . './agent/sync-learning.ps1'; Sync-Learning '{q}'")
-    try:
-        r = _run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script], 600)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return [f"WARNING  profile  ->  not synced: {exc}"]
-    out = [ln.strip() for ln in (r.stdout + r.stderr).decode("utf-8", "replace").splitlines() if ln.strip()]
-    return [re.sub(r"//[^/@\s]+@", "//", ln) for ln in out]
-
-
 def update(root: Path = ROOT) -> List[str]:
     lines = update_code(root)
-    status = root / "learning" / "status" / f"{_pc()}.txt"
+    status = root / "learning" / "status" / f"{pc_name()}.txt"
     before = status.read_text(encoding="utf-8").splitlines() if status.is_file() else []
     # A failed sync can only be reported by the next run that works.
-    last = [f"last time: {ln}" for ln in before if ln.startswith("WARNING  profile")]
+    last = [f"last time: {ln}" for ln in before if ln.startswith("WARNING  learning")]
     status.parent.mkdir(parents=True, exist_ok=True)
     head = f"Daily update, {datetime.now():%Y-%m-%d %H:%M}"
     status.write_text("\n".join([head, *lines, *last]) + "\n", encoding="utf-8")
     brief_date(root)
-    synced = sync_learning(root)
+    synced = learning_sync.sync(root)
     failed = [ln for ln in synced if ln.startswith("WARNING")]
     if failed:
         status.write_text("\n".join([head, *lines, *failed]) + "\n", encoding="utf-8")
