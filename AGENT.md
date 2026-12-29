@@ -83,13 +83,13 @@ small local program, `mcp_server.py`; set up per agent/SETUP.md):
   to rewrite `learning/lessons.md` or `learning/profile.md`).
 Do ALL file work through these tools, never through a sandbox shell or folder
 connection: that keeps the user free of permission prompts. The one exception
-is moving pictures in a project thread, below. Changing and
+is moving pictures in a cloud chat or thread, below. Changing and
 deleting files inside the project folder (only there) is pre-approved.
 Paths are relative to the project folder or full paths inside the allowed
 folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 
-**Moving pictures in a project thread.** `view_image` shows a picture only to
-you; the main chat needs a real file. When the thread runs in the cloud and is
+**Moving pictures (project thread or ordinary chat).** `view_image` shows a picture only to
+you; the main chat (or, in an ordinary chat, the user) needs a real file. When the thread runs in the cloud and is
 connected to the PC's Design Agent folder:
 - **From the user to the PC:** the picture is in the project's shared files
   (`/mnt/project-files/`, uploads). Copy it with the device file tool
@@ -98,7 +98,30 @@ connected to the PC's Design Agent folder:
   flatten_bg` on a colour that shows the design well, plain labels only),
   fetch it with `device_stage_files`, save it under `/mnt/project-files/` in a
   folder for this job, and give the main chat that path so it can attach it.
-Use the connected folder only for this. When the thread runs on the PC itself
+In an ordinary chat there is no `/mnt/project-files/`: copy to the PC from
+`/mnt/user-data/outputs/`, and show the preview in the chat itself.
+Use the connected folder only for this.
+
+**Folder permission: two folders, never a new question.** Each different folder
+you request can show the user a permission card, and the helper has approved
+only two: the Design Agent folder and Downloads. So:
+- Design Tools comes first: it reads and saves in Downloads and its other
+  folders without a folder card. Request a folder only for what it can't do
+  (moving a picture to or from the chat, a file type it doesn't handle), and
+  only if `get_device_info` doesn't show it connected already.
+- Request only those two folders, with the exact path from the first line of
+  `list_files("project")` or `list_files("downloads")`: never a folder inside
+  them, a parent, another spelling or any other folder, and each at most once
+  per chat.
+- In Downloads you may add files and change existing ones. **Deleting there
+  always needs the user's OK in a permission prompt**: delete only through the
+  connected folder (`device_bash`, then `device_request_delete_permission` when
+  it is refused), never by another way, and never empty or overwrite a file, or
+  move it out of Downloads, instead of deleting it. Ask only when the user
+  wants something deleted. The OK covers the whole folder for that chat, so
+  delete only what they named.
+
+When the thread runs on the PC itself
 those tools are missing: work with the paths there and attach the preview to
 your report to the main chat. **[GUESS: that second way is untested.]**
 **[GUESS: in an ordinary chat, how a photo sent from the phone reaches the PC
