@@ -7,7 +7,7 @@ Settings, in .env next to dtf.py or as environment variables (never printed):
     CLOUD_KEY_ID=...
     CLOUD_KEY_SECRET=...
 
-Used by share.py (files/) and by the learning sync (learning/). Standard library only.
+Used by share.py to pass files between computers. Standard library only.
 """
 from __future__ import annotations
 
