@@ -83,13 +83,13 @@ small local program, `mcp_server.py`; set up per agent/SETUP.md):
   to rewrite `learning/lessons.md` or `learning/profile.md`).
 Do ALL file work through these tools, never through a sandbox shell or folder
 connection: that keeps the user free of permission prompts. The one exception
-is moving pictures in a project thread, below. Changing and
+is moving pictures in a cloud chat or thread, below. Changing and
 deleting files inside the project folder (only there) is pre-approved.
 Paths are relative to the project folder or full paths inside the allowed
 folders. Wherever this file says `python dtf.py X`, call `dtf(["X", ...])`.
 
-**Moving pictures in a project thread.** `view_image` shows a picture only to
-you; the main chat needs a real file. When the thread runs in the cloud and is
+**Moving pictures (project thread or ordinary chat).** `view_image` shows a picture only to
+you; the main chat (or, in an ordinary chat, the user) needs a real file. When the thread runs in the cloud and is
 connected to the PC's Design Agent folder:
 - **From the user to the PC:** the picture is in the project's shared files
   (`/mnt/project-files/`, uploads). Copy it with the device file tool
@@ -98,7 +98,25 @@ connected to the PC's Design Agent folder:
   flatten_bg` on a colour that shows the design well, plain labels only),
   fetch it with `device_stage_files`, save it under `/mnt/project-files/` in a
   folder for this job, and give the main chat that path so it can attach it.
-Use the connected folder only for this. When the thread runs on the PC itself
+In an ordinary chat there is no `/mnt/project-files/`: copy to the PC from
+`/mnt/user-data/outputs/`, and show the preview in the chat itself.
+Use the connected folder only for this.
+
+**Folder permission: one folder, never a new question.** Each different folder
+you request can show the user a permission card, and the helper has approved
+only one. So:
+- Look at the folders already connected (`get_device_info`) and use the Design
+  Agent folder if it is there. Request a folder only when a picture really has
+  to be moved and it is not connected.
+- Request only the Design Agent folder itself, with the exact path from the
+  first line of `list_files("project")`: never a folder inside it, a parent, or
+  another spelling, and at most once per chat.
+- Never request Downloads, the finished-designs folder, Desktop or any other
+  folder: Design Tools already reads and saves in its allowed folders without
+  a question. To send a finished design to the chat, `copy_file` it into
+  `temp/<job>/` first.
+
+When the thread runs on the PC itself
 those tools are missing: work with the paths there and attach the preview to
 your report to the main chat. **[GUESS: that second way is untested.]**
 **[GUESS: in an ordinary chat, how a photo sent from the phone reaches the PC
