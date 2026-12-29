@@ -1601,6 +1601,20 @@
       ]
     },
     {
+      "name": "share",
+      "summary": "Send files to the user's PC over the internet through a private online storage. That PC looks once a minute, saves them in the finished-designs folder and can tell the user's Claude.",
+      "usage": "python dtf.py share [-h] {send,receive,check,setup} ...",
+      "options": [
+        {
+          "flags": [
+            "what"
+          ],
+          "help": null,
+          "default": null
+        }
+      ]
+    },
+    {
       "name": "upscale",
       "summary": "AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: edge colours are spread under transparent pixels first, the alpha is resized back.",
       "usage": "python dtf.py upscale [-h] -o OUTPUT image",

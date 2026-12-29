@@ -29,6 +29,10 @@ Subcommands:
                            (named in settings.json); without FILE, send what is
                            still waiting for a computer that was off.
                            --check, --set NAME FOLDER: setup.
+  share send FILE ... [--note TEXT] [--quiet] | receive | check | setup
+                           Send files to the user's PC over the internet through
+                           the private online storage (share.py); a Windows task
+                           there saves them and can tell the user's Claude.
   web-search "QUERY" [-n 8] [--transparent] [-o DIR]
                            Find pictures on the web, download them as 01.png ...
                            and write a numbered sheet.png + candidates.json.
@@ -65,7 +69,7 @@ from .registry import all_operations, get
 from .runner import coerce_params, run_operation
 from .settings import resolve_texture
 from .workflows import ai_upscale, clean_name, clean_work, finish, pdf_to_png, underbase_set
-from . import fal_api, send, storage
+from . import fal_api, send, share, storage
 from .refs_cli import REFS_COMMANDS, library_parser, refs_main, video_parser, web_search_parser
 
 
@@ -131,6 +135,9 @@ WORKFLOWS = {
                "as <outdir>/<name>.png under a short simple name. Never overwrites.", _finish_parser),
     "send": ("Copy finished files to another computer on the local network, or send what still waits for "
              "one that was off. Never overwrites.", send.parser),
+    "share": ("Send files to the user's PC over the internet through a private online storage. That PC looks "
+              "once a minute, saves them in the finished-designs folder and can tell the user's Claude.",
+              share.parser),
     "upscale": ("AI upscale (fal recraft crisp, ~4x, one billed call) that keeps the transparency: "
                 "edge colours are spread under transparent pixels first, the alpha is resized back.",
                 lambda: _upscale_parser()),
@@ -440,6 +447,9 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "send":
         return send.main(argv[1:])
 
+    if command == "share":
+        return share.main(argv[1:])
+
     if command == "rebuild":
         if len(argv) != 2:
             raise ValueError("rebuild: use  rebuild temp/<job>/FILE.png")
@@ -483,7 +493,7 @@ def _main(argv: List[str] | None = None) -> int:
     if command == "costs":
         return _costs_main(argv[1:])
 
-    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | upscale | clean-work | rebuild | "
+    print(f"Unknown command {command!r}. Use: list | manifest | run | pdf2png | underbase | finish | send | share | upscale | clean-work | rebuild | "
           "web-search | web-get | sheet | library | video | fal-status | fal | costs | help")
     return 2
 

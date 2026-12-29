@@ -12,6 +12,7 @@ assets/
 library/
 ready/
 outbox/
+inbox/
 *.png
 *.jpg
 *.jpeg
